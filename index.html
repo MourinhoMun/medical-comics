@@ -1,0 +1,3341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>医学科普漫画工作室</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+    :root {
+      --bg-0: #0d1117;
+      --bg-1: #161b22;
+      --bg-2: #1c2128;
+      --bg-3: #262c36;
+      --border: #30363d;
+      --border-light: #444c56;
+      --accent: #238636;
+      --accent-hover: #2ea043;
+      --accent-dim: rgba(35,134,54,.15);
+      --red: #f85149;
+      --red-dim: rgba(248,81,73,.1);
+      --blue: #388bfd;
+      --blue-dim: rgba(56,139,253,.15);
+      --orange: #d29922;
+      --orange-dim: rgba(210,153,34,.15);
+      --purple: #bc8cff;
+      --purple-dim: rgba(188,140,255,.15);
+      --cyan: #39d353;
+      --text-1: #e6edf3;
+      --text-2: #8b949e;
+      --text-3: #6e7681;
+      --radius: 8px;
+    }
+    html, body { height: 100%; overflow: hidden }
+    body { font-family: -apple-system, "Microsoft YaHei", "Segoe UI", sans-serif; background: var(--bg-0); color: var(--text-1); font-size: 13px; display: flex; flex-direction: column }
+    button { cursor: pointer; font-family: inherit; border: none; background: none; color: inherit }
+    input, textarea, select { font-family: inherit; outline: none }
+    ::-webkit-scrollbar { width: 5px }
+    ::-webkit-scrollbar-track { background: transparent }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px }
+
+    /* Title Bar */
+    .titlebar { height: 44px; background: var(--bg-1); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 16px; gap: 12px; flex-shrink: 0 }
+    .titlebar .logo { font-size: 18px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 8px }
+    .titlebar .logo span { color: var(--accent) }
+    .titlebar .episode-selector { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; cursor: pointer }
+    .titlebar .spacer { flex: 1 }
+    .titlebar .step-bar { display: flex; gap: 0; align-items: center }
+    .step-item { display: flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: 11px; font-weight: 600; color: var(--text-3); position: relative }
+    .step-item.active { color: var(--accent) }
+    .step-item.completed { color: var(--text-2) }
+    .step-item .step-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-3); border: 1px solid var(--border); display: grid; place-items: center; font-size: 9px; flex-shrink: 0 }
+    .step-item.active .step-dot { background: var(--accent); border-color: var(--accent); color: #fff }
+    .step-item.completed .step-dot { background: var(--accent-dim); border-color: var(--accent); color: var(--accent) }
+    .step-arrow { color: var(--border-light); font-size: 10px }
+    /* Panel grid cards */
+    .panel-card { background:var(--bg-1);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:all .15s }
+    .panel-card:hover { border-color:var(--accent);transform:translateY(-1px) }
+    .panel-card.active-card { border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-dim) }
+    .panel-card-img { width:100%;aspect-ratio:3/4;background:var(--bg-3);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden }
+    .panel-card-img img { width:100%;height:100%;object-fit:cover }
+    .panel-card-body { padding:8px 10px }
+    .panel-card-num { font-size:9px;font-weight:700;color:var(--text-3);margin-bottom:2px }
+    .panel-card-title { font-size:11px;font-weight:700;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+    .panel-card-narration { font-size:10px;color:var(--text-2);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px }
+    .panel-card-actions { display:flex;gap:4px }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; transition: all .15s; white-space: nowrap }
+    .btn-accent { background: var(--accent); color: #fff }
+    .btn-accent:hover { background: var(--accent-hover) }
+    .btn-ghost { color: var(--text-2); background: var(--bg-3) }
+    .btn-ghost:hover { background: var(--border); color: var(--text-1) }
+    .btn-blue { background: var(--blue); color: #fff }
+    .btn-blue:hover { background: #1f6feb }
+    .btn-danger { color: var(--red) }
+    .btn-danger:hover { background: var(--red-dim) }
+    .btn-sm { padding: 4px 10px; font-size: 11px; border-radius: 5px }
+    .btn:disabled { opacity: .4; pointer-events: none; cursor: not-allowed }
+
+    /* Layout */
+    .app { flex: 1; display: flex; overflow: hidden }
+
+    /* LEFT PANEL */
+    .panel-left { width: 260px; background: var(--bg-1); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0 }
+    .panel-header { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .5px }
+    .left-tabs { display: flex; border-bottom: 1px solid var(--border) }
+    .left-tab { flex: 1; padding: 8px; text-align: center; font-size: 11px; font-weight: 700; color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s }
+    .left-tab:hover { color: var(--text-2) }
+    .left-tab.active { color: var(--accent); border-bottom-color: var(--accent) }
+    .left-tab-content { display: none; flex: 1; overflow-y: auto }
+    .left-tab-content.active { display: flex; flex-direction: column }
+
+    /* Script area */
+    .script-area { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto }
+    .topic-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border) }
+    .topic-chip { padding: 3px 10px; border-radius: 12px; font-size: 10px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--bg-3); color: var(--text-2); transition: all .12s }
+    .topic-chip:hover { border-color: var(--accent); color: var(--accent) }
+    .topic-chip.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent) }
+
+    /* Chapter nav */
+    .chapter-nav { border-top: 1px solid var(--border); overflow-y: auto; flex-shrink: 0; max-height: 40% }
+    .chapter-item { display: flex; align-items: center; gap: 8px; padding: 8px 14px; cursor: pointer; transition: background .1s; border-left: 2px solid transparent }
+    .chapter-item:hover { background: var(--bg-2) }
+    .chapter-item.active { background: var(--accent-dim); border-left-color: var(--accent) }
+    .chapter-num { width: 22px; height: 22px; border-radius: 6px; background: var(--bg-3); display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--text-3); flex-shrink: 0 }
+    .chapter-item.active .chapter-num { background: var(--accent); color: #fff }
+    .chapter-info { flex: 1; min-width: 0 }
+    .chapter-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .chapter-sub { font-size: 10px; color: var(--text-3); margin-top: 1px }
+    .chapter-status { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0 }
+    .ch-done { background: var(--accent) }
+    .ch-wip { background: var(--orange) }
+    .ch-empty { background: var(--bg-3) }
+
+    /* CENTER */
+    .panel-center { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-0) }
+    .center-header { padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--bg-1); display: flex; align-items: center; gap: 12px }
+    .center-header h2 { font-size: 15px; font-weight: 700; flex: 1 }
+    .center-scroll { flex: 1; overflow-y: auto; padding: 20px 24px 24px }
+
+    /* Comic panel cards */
+    .panel-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 16px; transition: border-color .15s }
+    .panel-card:hover { border-color: var(--border-light) }
+    .panel-card.active-panel { border-color: var(--accent) }
+    .panel-top { display: flex; gap: 14px; padding: 14px }
+    .panel-img-wrap { width: 200px; flex-shrink: 0; background: var(--bg-3); border-radius: 8px; position: relative; overflow: hidden; display: grid; place-items: center }
+    .panel-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block }
+    .panel-img-wrap .ph { text-align: center; color: var(--text-3); font-size: 11px; padding: 12px }
+    .panel-img-wrap .ph-icon { font-size: 32px; display: block; margin-bottom: 4px }
+    .panel-img-wrap .img-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; gap: 6px; opacity: 0; transition: opacity .15s }
+    .panel-img-wrap:hover .img-overlay { opacity: 1 }
+    .panel-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px }
+    .panel-label { font-size: 11px; font-weight: 700; color: var(--text-3) }
+    .panel-right textarea { flex: 1; width: 100%; background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; color: var(--text-1); padding: 8px 10px; font-size: 12px; line-height: 1.6; resize: vertical; min-height: 60px }
+    .panel-right textarea:focus { border-color: var(--accent) }
+    .panel-bottom { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--border); background: rgba(0,0,0,.15); flex-wrap: wrap }
+
+    /* Knowledge annotation */
+    .knowledge-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 8px; border-radius: 10px; background: var(--blue-dim); color: var(--blue); font-weight: 600 }
+    .medical-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 8px; border-radius: 10px; background: var(--purple-dim); color: var(--purple) }
+
+    /* Layout selector */
+    .layout-bar { display: flex; gap: 4px }
+    .layout-chip { padding: 3px 10px; border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer; background: var(--bg-3); color: var(--text-3); border: 1px solid var(--border); transition: all .12s }
+    .layout-chip:hover { border-color: var(--border-light); color: var(--text-2) }
+    .layout-chip.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent) }
+
+    /* Panel layout preview */
+    .layout-preview { display: flex; gap: 3px; margin-bottom: 16px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px; align-items: flex-start; flex-wrap: wrap }
+    .lp-cell { background: var(--bg-3); border-radius: 4px; display: grid; place-items: center; font-size: 10px; color: var(--text-3); font-weight: 600; position: relative; overflow: hidden; cursor: pointer; transition: all .15s; border: 1px solid transparent }
+    .lp-cell:hover { border-color: var(--accent) }
+    .lp-cell.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim) }
+    .lp-cell img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
+
+    /* Submit bar */
+    .center-submit-bar { padding: 12px 24px; border-top: 1px solid var(--border); background: var(--bg-1); flex-shrink: 0 }
+    .submit-bar-inner { display: flex; align-items: center; gap: 12px }
+
+    /* RIGHT PANEL */
+    .panel-right-main { width: 320px; background: var(--bg-1); border-left: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0 }
+    .right-tabs { display: flex; border-bottom: 1px solid var(--border) }
+    .right-tab { flex: 1; padding: 10px 6px; text-align: center; font-size: 11px; font-weight: 700; color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s }
+    .right-tab:hover { color: var(--text-2); background: var(--bg-2) }
+    .right-tab.active { color: var(--accent); border-bottom-color: var(--accent) }
+    .right-content { flex: 1; overflow-y: auto }
+    .right-panel-page { display: none; padding: 12px }
+    .right-panel-page.active { display: block }
+
+    /* Gallery */
+    .gallery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+    .gallery-item { background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: pointer; transition: border-color .15s; position: relative }
+    .gallery-item:hover { border-color: var(--border-light) }
+    .gallery-item .gi-img { width: 100%; aspect-ratio: 3/4; background: var(--bg-3); display: grid; place-items: center; font-size: 18px; background-size: cover; background-position: center }
+    .gallery-item .gi-label { padding: 4px 6px; font-size: 9px; color: var(--text-3) }
+
+    /* Video cards */
+    .video-card { background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 10px }
+    .video-card .vc-preview { width: 100%; aspect-ratio: 16/9; background: var(--bg-3); display: grid; place-items: center; position: relative; overflow: hidden }
+    .video-card .vc-preview video { width: 100%; height: 100%; object-fit: cover }
+    .video-card .vc-preview .vc-thumb { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
+    .video-card .vc-preview .play-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(56,139,253,.9); display: grid; place-items: center; font-size: 14px; color: #fff; cursor: pointer; transition: transform .15s; z-index: 1 }
+    .video-card .vc-preview .play-btn:hover { transform: scale(1.1) }
+    .video-card .vc-preview .vc-dur { position: absolute; bottom: 5px; right: 6px; background: rgba(0,0,0,.7); padding: 1px 5px; border-radius: 3px; font-size: 9px; color: var(--text-2); z-index: 1 }
+    .video-card .vc-meta { padding: 8px 10px; display: flex; align-items: center; gap: 8px }
+    .video-card .vc-title { flex: 1; font-size: 11px; font-weight: 700 }
+    .vc-status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0 }
+
+    /* Global library */
+    .lib-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px }
+    .lib-card { background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: pointer; transition: all .15s; position: relative }
+    .lib-card:hover { border-color: var(--accent); transform: translateY(-1px) }
+    .lib-card .lc-img { width: 100%; aspect-ratio: 1/1; background: var(--bg-3); display: grid; place-items: center; font-size: 24px; background-size: cover; background-position: center; overflow: hidden }
+    .lib-card .lc-img img { width: 100%; height: 100%; object-fit: cover }
+    .lib-card .lc-name { padding: 5px 6px; font-size: 10px; font-weight: 700; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .lib-card .lc-type { padding: 0 6px 5px; font-size: 9px; color: var(--text-3) }
+    .lib-card .lc-use-btn { position: absolute; inset: 0; background: rgba(35,134,54,.85); display: none; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff }
+    .lib-card:hover .lc-use-btn { display: flex }
+    .lib-card .lc-del { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 4px; background: rgba(248,81,73,.85); display: none; align-items: center; justify-content: center; font-size: 9px; color: #fff; z-index: 2 }
+    .lib-card:hover .lc-del { display: flex }
+
+    /* Knowledge base */
+    .kb-item { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .1s }
+    .kb-item:hover { background: var(--bg-2) }
+    .kb-item .kb-title { font-size: 12px; font-weight: 700; margin-bottom: 2px }
+    .kb-item .kb-desc { font-size: 11px; color: var(--text-3); line-height: 1.4 }
+    .kb-item .kb-tag { font-size: 9px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 8px; margin-top: 4px }
+
+    /* Assets */
+    .asset-card { padding: 10px 12px; background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px }
+    .asset-card.locked { border-color: var(--accent) }
+    .asset-top { display: flex; gap: 10px; align-items: center }
+    .asset-avatar { width: 36px; height: 36px; border-radius: 8px; background: var(--bg-3); display: grid; place-items: center; font-size: 18px; overflow: hidden; flex-shrink: 0 }
+    .asset-meta { flex: 1; min-width: 0 }
+    .asset-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .asset-role { font-size: 10px; color: var(--text-3); margin-top: 1px }
+    .asset-desc { font-size: 11px; color: var(--text-2); margin-top: 6px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+
+    /* Logs */
+    .logs-area { height: 130px; border-top: 1px solid var(--border); background: var(--bg-0); display: flex; flex-direction: column }
+    .logs-header { padding: 6px 12px; font-size: 10px; font-weight: 700; color: var(--text-3); border-bottom: 1px solid var(--border) }
+    .logs-body { flex: 1; overflow-y: auto; padding: 6px 8px; font-family: monospace; font-size: 10px; color: var(--text-2); display: flex; flex-direction: column; gap: 3px }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 100 }
+    .modal-overlay.show { display: flex }
+    .modal { background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px; padding: 24px; width: 480px; max-width: 90vw; max-height: 90vh; overflow-y: auto }
+    .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 20px }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px }
+    .form-group { margin-bottom: 14px }
+    .form-group label { font-size: 11px; font-weight: 700; color: var(--text-3); display: block; margin-bottom: 6px }
+    .form-input { width: 100%; padding: 8px 12px; background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px; color: var(--text-1); font-size: 13px }
+    .form-input:focus { border-color: var(--accent) }
+    textarea.form-input { resize: vertical; min-height: 60px; line-height: 1.5 }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--bg-3); border: 1px solid var(--border); color: var(--text-1); padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 500; opacity: 0; transition: all .25s; z-index: 200; white-space: nowrap; max-width: 80vw; overflow: hidden; text-overflow: ellipsis }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) }
+
+    /* Episode modal */
+    .episode-card { background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: all .15s }
+    .episode-card:hover { border-color: var(--accent) }
+    .episode-card.active { border-color: var(--accent); background: var(--accent-dim) }
+    .ep-num { width: 32px; height: 32px; border-radius: 8px; background: var(--bg-3); display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0 }
+    .ep-info { flex: 1 }
+    .ep-title { font-size: 13px; font-weight: 700 }
+    .ep-sub { font-size: 10px; color: var(--text-3); margin-top: 2px }
+
+    /* Style picker */
+    .style-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 8px 0 }
+    .style-card { border-radius: 12px; padding: 16px 10px; text-align: center; cursor: pointer; border: 2px solid transparent; transition: all .18s; position: relative; overflow: hidden }
+    .style-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.3) }
+    .style-card.selected { border-color: #fff; box-shadow: 0 0 0 3px var(--accent) }
+    .style-card .style-icon { font-size: 28px; margin-bottom: 6px }
+    .style-card .style-name { font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5) }
+    .style-card .style-sub { font-size: 9px; color: rgba(255,255,255,.75); margin-top: 2px; line-height: 1.3 }
+
+    /* Confirmation view */
+    .confirm-view { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px }
+    .confirm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+    .large-asset-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; transition: all .2s }
+    .large-asset-card.locked { border-color: var(--accent) }
+
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .generating-shimmer { animation: pulse 1.5s infinite }
+    .fade-up { animation: fadeUp .3s ease }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    /* Drag-and-drop */
+    .chapter-item { cursor: grab }
+    .chapter-item.dragging { opacity: .4; background: var(--accent-dim) }
+    .chapter-item.drag-over { border-top: 2px solid var(--accent) }
+
+    /* Batch progress */
+    .batch-progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 8px }
+    .batch-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--blue)); border-radius: 2px; transition: width .4s ease }
+
+    /* Comic preview modal */
+    .preview-modal { background: var(--bg-0); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 90vw; max-width: 900px; max-height: 90vh; display: flex; flex-direction: column; gap: 14px }
+    .comic-canvas-wrap { flex: 1; overflow-y: auto; display: flex; justify-content: center; background: #111; border-radius: 8px; padding: 16px }
+    #comicPreviewCanvas { border-radius: 4px; max-width: 100% }
+
+    /* Global library badge */
+    .global-badge { font-size: 9px; padding: 1px 6px; border-radius: 8px; background: var(--blue-dim); color: var(--blue); font-weight: 700; margin-left: 4px }
+
+    /* Sample data banner */
+    .sample-banner { background: var(--accent-dim); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; margin-bottom: 12px }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg) } }
+    .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite }
+  </style>
+</head>
+<body>
+
+<!-- TITLE BAR -->
+<div class="titlebar">
+  <div class="logo">🏥 <span>医学科普</span>漫画工作室</div>
+  <div class="episode-selector" onclick="openEpisodeManager()">
+    <span>📚</span>
+    <span id="currentEpisodeLabel">第1集 · 选择剧集</span>
+    <span style="color:var(--text-3)">▾</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="step-bar" id="stepBar">
+    <div class="step-item active" onclick="setStep(0)"><div class="step-dot">1</div>选题</div>
+    <div class="step-arrow">›</div>
+    <div class="step-item" onclick="setStep(1)"><div class="step-dot">2</div>制作</div>
+    <div class="step-arrow">›</div>
+    <div class="step-item" onclick="setStep(2)"><div class="step-dot">3</div>导出</div>
+  </div>
+  <div style="display:flex;gap:6px;margin-left:16px;align-items:center">
+    <div id="styleBadge" onclick="openStyleModal()" style="display:none;padding:3px 10px;border-radius:12px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:var(--bg-3);color:var(--text-2);white-space:nowrap" title="点击重新选择风格"></div>
+    <button class="btn btn-sm btn-ghost" onclick="saveProject()">💾 保存</button>
+    <button class="btn btn-sm btn-ghost" onclick="loadProject()">📂 读取</button>
+    <button class="btn btn-sm btn-ghost" onclick="openSettings()">⚙️ 设置</button>
+  </div>
+</div>
+
+<div class="app">
+
+<!-- LEFT PANEL -->
+<div class="panel-left">
+  <!-- Step 0: 选题 -->
+  <div id="leftStep0" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+    <div style="padding:10px 12px;border-bottom:1px solid var(--border)">
+      <div style="font-size:10px;font-weight:700;color:var(--text-3);margin-bottom:8px">热门科普方向</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px" id="topicChips"></div>
+    </div>
+    <div class="script-area">
+      <div>
+        <label style="font-size:10px;font-weight:700;color:var(--text-3);display:block;margin-bottom:6px">本集科普主题</label>
+        <input type="text" id="episodeTitle" class="form-input" placeholder="例如：糖尿病是怎么发生的？" style="font-size:13px">
+      </div>
+      <div>
+        <label style="font-size:10px;font-weight:700;color:var(--text-3);display:block;margin-bottom:6px">核心知识点 <span style="font-weight:400">(可选，每行一条)</span></label>
+        <textarea id="knowledgePoints" class="form-input" rows="3" placeholder="例如：&#10;胰岛素由胰腺分泌&#10;血糖高于7mmol/L为糖尿病"></textarea>
+      </div>
+      <button class="btn btn-accent" onclick="startCreating()" id="startCreatingBtn" style="width:100%;padding:12px;font-size:14px;font-weight:700;margin-top:4px">🚀 一键开始创作</button>
+      <div style="font-size:10px;color:var(--text-3);text-align:center;line-height:1.5">自动完成：生成剧本 → 解析分格 → 提取角色</div>
+    </div>
+    <!-- Hidden script textarea (used by AI functions) -->
+    <textarea id="scriptText" style="display:none"></textarea>
+  </div>
+
+  <!-- Step 1: 制作 -->
+  <div id="leftStep1" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div style="padding:10px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <span style="font-size:11px;font-weight:700" id="leftStep1Title">共 0 格</span>
+      <button class="btn btn-sm btn-accent" onclick="aiGenerateAllPanels()" id="batchGenBtn">⚡ 批量生图</button>
+    </div>
+    <div style="flex:1;overflow-y:auto" id="chapterNav"></div>
+    <div style="border-top:1px solid var(--border)">
+      <div style="padding:8px 12px;cursor:pointer;font-size:10px;font-weight:700;color:var(--text-3);display:flex;justify-content:space-between;align-items:center" onclick="toggleAdvanced()">
+        <span>⚙️ 高级：角色/场景管理</span><span id="advancedArrow">›</span>
+      </div>
+      <div id="advancedPanel" style="display:none;border-top:1px solid var(--border)">
+        <div style="padding:8px 12px;display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:10px;font-weight:700;color:var(--text-3)">角色</span>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-sm btn-blue" id="aiGenCharsBtn" onclick="aiGenerateCharacters()">✨ AI生成</button>
+            <button class="btn btn-sm btn-ghost" onclick="addCharacter()">+</button>
+          </div>
+        </div>
+        <div style="padding:0 12px 8px" id="charListLeft">
+          <div style="font-size:10px;color:var(--text-3);text-align:center;padding:8px">暂无角色</div>
+        </div>
+        <div style="padding:8px 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border)">
+          <span style="font-size:10px;font-weight:700;color:var(--text-3)">场景</span>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-sm btn-blue" id="aiGenScenesBtn" onclick="aiGenerateScenes()">✨ AI生成</button>
+            <button class="btn btn-sm btn-ghost" onclick="addScene()">+</button>
+          </div>
+        </div>
+        <div style="padding:0 12px 8px" id="sceneListLeft">
+          <div style="font-size:10px;color:var(--text-3);text-align:center;padding:8px">暂无场景</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: 导出 -->
+  <div id="leftStep2" style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:16px">
+    <div style="font-size:12px;font-weight:700;margin-bottom:12px;color:var(--text-2)">📊 创作统计</div>
+    <div id="exportStats" style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-2)"></div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <button class="btn btn-ghost btn-sm" style="width:100%;margin-bottom:6px" onclick="setStep(1)">← 返回制作</button>
+      <button class="btn btn-ghost btn-sm" style="width:100%" onclick="saveProject()">💾 保存项目</button>
+    </div>
+  </div>
+</div>
+
+<!-- CENTER PANEL -->
+<div class="panel-center">
+  <div class="center-header" id="centerHeader">
+    <h2 id="centerTitle">分格看板</h2>
+    <div style="margin-left:auto;display:flex;gap:6px;align-items:center" id="centerHeaderActions"></div>
+  </div>
+
+  <div id="storyboardView" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+    <!-- Panel grid view for step 1 -->
+    <div id="panelGridView" style="display:none;flex:1;overflow-y:auto;padding:16px">
+      <div id="panelGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div>
+    </div>
+    <div class="center-scroll" id="centerScroll">
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-3);gap:14px">
+        <span style="font-size:56px">🏥</span>
+        <span style="font-size:16px;font-weight:700;color:var(--text-1)">开始创作医学科普漫画</span>
+        <span style="font-size:12px;text-align:center;max-width:340px;line-height:1.6">在左侧输入科普主题和知识点，让 AI 帮你生成漫画剧本</span>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+          <button class="btn btn-accent" onclick="switchLeftTab('script');document.getElementById('episodeTitle').focus()">开始创作 →</button>
+          <button class="btn btn-ghost" onclick="loadSampleData()">📖 加载演示内容</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-3);text-align:center;max-width:360px;line-height:1.5;padding:10px 16px;background:var(--bg-1);border-radius:8px;border:1px solid var(--border)">
+          💡 <b style="color:var(--text-2)">快速上手</b>：选左侧主题 → AI生成剧本（1000-1500字）→ 解析分格（16-24格）→ 确认角色 → 批量生成图片 → 生成视频（1-2分钟）
+        </div>
+      </div>
+    </div>
+    <div class="center-submit-bar" id="submitBar"></div>
+  </div>
+
+  <!-- Asset confirmation view -->
+  <div id="assetView" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+    <div class="confirm-view">
+      <div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:12px">🔒 角色形象确认</div>
+        <div class="confirm-grid" id="charListConfirmation"></div>
+      </div>
+      <div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:12px">🏙️ 场景确认</div>
+        <div class="confirm-grid" id="sceneListConfirmation"></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:10px">
+        <button class="btn btn-ghost" onclick="setStep(1)">← 返回剧本</button>
+        <button class="btn btn-accent" onclick="confirmAssetsAndContinue()">确认并开始分格 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export + Video view (step 2) -->
+  <div id="exportView" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+    <div style="flex:1;overflow-y:auto;padding:24px">
+      <div style="max-width:600px;margin:0 auto">
+        <h2 style="margin-bottom:4px">🎉 导出作品</h2>
+        <p style="color:var(--text-2);font-size:12px;margin-bottom:24px">漫画图已就绪，可以导出或生成视频</p>
+
+        <div style="font-size:12px;font-weight:700;color:var(--text-3);margin-bottom:10px">📖 漫画导出</div>
+        <div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap">
+          <button class="btn btn-accent" onclick="exportComicStrip()" style="flex:1;padding:12px;flex-direction:column;gap:4px;display:flex;align-items:center">
+            <span style="font-size:24px">🖼️</span><span style="font-weight:700">导出完整漫画</span><span style="font-size:10px;opacity:.7">所有分格合并为长图</span>
+          </button>
+          <button class="btn btn-ghost" onclick="downloadAllImages()" style="flex:1;padding:12px;flex-direction:column;gap:4px;display:flex;align-items:center">
+            <span style="font-size:24px">📥</span><span style="font-weight:700">下载单格图片</span><span style="font-size:10px;opacity:.7">每格独立 PNG</span>
+          </button>
+        </div>
+
+        <div style="font-size:12px;font-weight:700;color:var(--text-3);margin-bottom:10px">🎬 视频生成</div>
+        <div style="background:var(--bg-1);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:700;margin-bottom:2px">每格生成视频片段，合并为 1-2 分钟短视频</div>
+              <div style="font-size:11px;color:var(--text-3)">使用火山引擎 Doubao-Seedance 模型</div>
+            </div>
+            <select id="videoDurationSelect" class="form-input" style="width:auto;padding:4px 8px;font-size:12px" onchange="updateVideoDurationHint()">
+              <option value="4">4秒/格</option>
+              <option value="5" selected>5秒/格</option>
+              <option value="6">6秒/格</option>
+              <option value="8">8秒/格</option>
+            </select>
+            <span id="videoDurationHint" style="font-size:11px;color:var(--text-3);white-space:nowrap"></span>
+          </div>
+          <div id="videoMockWarning"></div>
+          <button class="btn btn-blue" onclick="generateAllVideos()" id="genAllVidBtn" style="width:100%;padding:10px;font-size:13px">⚡ 一键生成全部视频</button>
+        </div>
+        <div id="videoGenScroll"></div>
+        <div id="videoProgressBar" style="display:none;padding:10px 0">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin-bottom:5px">
+            <span>视频生成进度</span><span id="videoPrgLabel">0/0</span>
+          </div>
+          <div class="batch-progress-bar"><div class="batch-progress-fill" id="videoPrgFill" style="width:0%"></div></div>
+        </div>
+        <button class="btn btn-ghost" onclick="downloadAllVideos()" style="width:100%;margin-top:8px">📥 下载所有视频</button>
+
+        <div style="margin-top:24px;padding:12px;background:var(--bg-1);border-radius:8px;border:1px solid var(--border)">
+          <canvas id="comicPreviewCanvas" style="max-width:100%;border-radius:6px;display:block;margin:0 auto"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div class="panel-right-main">
+  <div class="right-tabs">
+    <div class="right-tab active" onclick="switchRightTab('gallery')">🖼️ 分格</div>
+    <div class="right-tab" onclick="switchRightTab('video')">🎬 视频</div>
+    <div class="right-tab" onclick="switchRightTab('library')">🗂️ 素材库</div>
+    <div class="right-tab" onclick="switchRightTab('knowledge')">📚 知识</div>
+  </div>
+  <div class="right-content">
+    <div class="right-panel-page active" id="rightTab-gallery">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:11px;font-weight:700;color:var(--text-3)">已生成 <span id="galleryCount">0</span>/<span id="galleryTotal">0</span></span>
+        <button class="btn btn-sm btn-ghost" onclick="downloadAllImages()" id="dlAllBtn" disabled>📥 全部下载</button>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+    <!-- Video Tab -->
+    <div class="right-panel-page" id="rightTab-video">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:11px;font-weight:700;color:var(--text-3)">视频片段 <span id="videoCountBadge" style="background:var(--bg-3);padding:1px 6px;border-radius:8px;font-size:9px">0/0</span></span>
+        <button class="btn btn-sm btn-ghost" onclick="setStep(2)">进入导出工作台</button>
+      </div>
+      <div id="videoListPanel"></div>
+    </div>
+
+    <!-- Global Library Tab -->
+    <div class="right-panel-page" id="rightTab-library">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:11px;font-weight:700;color:var(--text-3)">全局素材库 <span class="global-badge">跨会话保留</span></span>
+        <button class="btn btn-sm btn-ghost" onclick="openLibraryUpload()">+ 直接上传</button>
+      </div>
+      <div style="font-size:10px;color:var(--text-3);margin-bottom:8px;line-height:1.5;padding:6px 8px;background:var(--bg-2);border-radius:6px">
+        💡 点击卡片可将角色/场景直接加入当前剧集，无需重新生成
+      </div>
+      <div style="font-size:10px;font-weight:700;color:var(--text-3);margin-bottom:6px">角色</div>
+      <div class="lib-grid" id="libCharGrid">
+        <div style="font-size:10px;color:var(--text-3);grid-column:1/-1;text-align:center;padding:12px">暂无保存的角色</div>
+      </div>
+      <div style="font-size:10px;font-weight:700;color:var(--text-3);margin:12px 0 6px">场景</div>
+      <div class="lib-grid" id="libSceneGrid">
+        <div style="font-size:10px;color:var(--text-3);grid-column:1/-1;text-align:center;padding:12px">暂无保存的场景</div>
+      </div>
+    </div>
+
+    <div class="right-panel-page" id="rightTab-knowledge">
+      <div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:10px">📚 医学知识点</div>
+      <div id="knowledgeList">
+        <div style="font-size:11px;color:var(--text-3);text-align:center;padding:20px">解析剧本后自动提取</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:10px 12px;border-top:1px solid var(--border)">
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin-bottom:4px">
+      <span>已生成分格</span><span id="riPanels" class="val" style="color:var(--text-1)">0</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin-bottom:4px">
+      <span>知识点数量</span><span id="riKnowledge" class="val" style="color:var(--text-1)">0</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3)">
+      <span>全局角色库 <span class="global-badge">跨集共享</span></span>
+      <span id="riChars" style="color:var(--text-1)">0</span>
+    </div>
+  </div>
+
+  <div class="logs-area">
+    <div class="logs-header">📜 系统日志</div>
+    <div class="logs-body" id="systemLogs">
+      <div>System ready. Medical Comics Studio v1.0</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end .app -->
+
+<div class="toast" id="toast"></div>
+
+<!-- Character Modal -->
+<div class="modal-overlay" id="charModal">
+  <div class="modal">
+    <h3 id="charModalTitle">新增角色</h3>
+    <div style="display:flex;gap:14px;margin-bottom:14px">
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:center;flex-shrink:0">
+        <div style="width:100px;height:100px;background:var(--bg-0);border:1px dashed var(--border);border-radius:8px;display:grid;place-items:center;cursor:pointer;overflow:hidden;position:relative" onclick="document.getElementById('cmImgInput').click()">
+          <img id="cmPreview" style="width:100%;height:100%;object-fit:cover;display:none">
+          <span id="cmPlaceholder" style="font-size:32px">👤</span>
+          <input type="file" id="cmImgInput" accept="image/*" style="display:none" onchange="previewImage(this,'cmPreview','cmPlaceholder')">
+        </div>
+        <button class="btn btn-sm btn-blue" id="cmGenImgBtn" onclick="generateCharacterImage()" style="width:100%;font-size:10px">✨ AI生成形象</button>
+        <span style="font-size:9px;color:var(--text-3);text-align:center">或点上方上传图片</span>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+        <div class="form-group" style="margin:0">
+          <label>角色名称</label>
+          <input type="text" id="cmName" class="form-input" placeholder="例如：小胰岛素、张医生">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>角色类型</label>
+          <select id="cmType" class="form-input">
+            <option value="doctor">医生/医护人员</option>
+            <option value="patient">患者</option>
+            <option value="organ">器官拟人化</option>
+            <option value="molecule">分子/细胞拟人化</option>
+            <option value="narrator">旁白角色</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>外貌/形象描述 (Prompt)</label>
+      <textarea id="cmDesc" class="form-input" rows="3" placeholder="描述角色外观特征，用于AI生成一致形象...&#10;例如：cute cartoon doctor character, short hair, glasses, white coat, friendly smile, chibi style, medical science illustration"></textarea>
+    </div>
+    <div class="form-group">
+      <label>角色背景/医学职能</label>
+      <textarea id="cmRole" class="form-input" rows="2" placeholder="例如：胰腺B细胞分泌的激素，负责降低血糖，帮助葡萄糖进入细胞"></textarea>
+    </div>
+    <div class="form-group">
+      <label>关联章节</label>
+      <div id="cmChapters" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('charModal')">取消</button>
+      <button class="btn btn-ghost" onclick="saveCharacterToLibrary()" title="保存到全局素材库，下次无需重新生成">🗂️ 存入素材库</button>
+      <button class="btn btn-accent" onclick="saveCharacter()">保存到本集</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scene Modal -->
+<div class="modal-overlay" id="sceneModal">
+  <div class="modal">
+    <h3 id="sceneModalTitle">新增场景</h3>
+    <div style="display:flex;gap:14px;margin-bottom:14px">
+      <div style="width:100px;height:60px;background:var(--bg-0);border:1px dashed var(--border);border-radius:8px;display:grid;place-items:center;cursor:pointer;overflow:hidden;position:relative;flex-shrink:0" onclick="document.getElementById('smImgInput').click()">
+        <img id="smPreview" style="width:100%;height:100%;object-fit:cover;display:none">
+        <span id="smPlaceholder" style="font-size:24px">🏥</span>
+        <input type="file" id="smImgInput" accept="image/*" style="display:none" onchange="previewImage(this,'smPreview','smPlaceholder')">
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+        <div class="form-group" style="margin:0">
+          <label>场景名称</label>
+          <input type="text" id="smName" class="form-input" placeholder="例如：胰腺内部、血管通道、医院诊室">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>场景类型</label>
+          <select id="smType" class="form-input">
+            <option value="hospital">医院/诊室</option>
+            <option value="body_inside">人体内部</option>
+            <option value="organ">器官环境</option>
+            <option value="lab">实验室</option>
+            <option value="everyday">日常生活场景</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>场景描述 (Prompt)</label>
+      <textarea id="smDesc" class="form-input" rows="3" placeholder="描述场景的视觉风格和环境特征...&#10;例如：卡通科学风，粉红色温暖的胰腺内部，有大量β细胞工厂，蓝色光效"></textarea>
+    </div>
+    <div class="form-group">
+      <label>关联章节</label>
+      <div id="smChapters" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('sceneModal')">取消</button>
+      <button class="btn btn-ghost" onclick="saveSceneToLibrary()" title="保存到全局素材库，下次无需重新生成">🗂️ 存入素材库</button>
+      <button class="btn btn-accent" onclick="saveScene()">保存到本集</button>
+    </div>
+  </div>
+</div>
+
+<!-- Style Picker Modal -->
+<div class="modal-overlay" id="styleModal" style="z-index:1100">
+  <div class="modal" style="width:720px;max-width:95vw">
+    <h3 style="margin-bottom:4px">🎨 选择画面风格</h3>
+    <p style="font-size:12px;color:var(--text-2);margin-bottom:16px">选定后所有分格图、角色图均锁定此风格，确保画面统一。可随时点击顶部徽章重新选择。</p>
+    <div class="style-grid" id="stylePickerModal" style="grid-template-columns:repeat(5,1fr)"></div>
+    <div style="margin-top:16px;display:flex;justify-content:flex-end">
+      <button class="btn btn-accent" id="confirmStyleBtn" onclick="confirmStyleModal()" disabled style="padding:10px 28px;font-size:13px">确认风格 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal" style="width:440px">
+    <h3>⚙️ API 设置</h3>
+    <div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)">📝 文本 / 剧本生成</div>
+    <div class="form-group">
+      <label>LLM API Key</label>
+      <input type="password" id="apiKeyLLM" class="form-input" placeholder="sk-...">
+    </div>
+    <div class="form-group">
+      <label>LLM Endpoint <span style="color:var(--text-3);font-weight:400">(OpenAI 兼容格式)</span></label>
+      <input type="text" id="apiEndpointLLM" class="form-input" placeholder="https://api.bltcy.ai/v1/chat/completions">
+    </div>
+    <div class="form-group">
+      <label>LLM 模型名称</label>
+      <input type="text" id="apiModelLLM" class="form-input" placeholder="claude-sonnet-4-6">
+    </div>
+
+    <div style="font-size:11px;font-weight:700;color:var(--text-3);margin:14px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)">🎨 漫画图像生成</div>
+    <div class="form-group">
+      <label>图像 API Key</label>
+      <input type="password" id="apiKeyImg" class="form-input" placeholder="sk-...">
+    </div>
+    <div class="form-group">
+      <label>图像 API Base URL</label>
+      <input type="text" id="apiBaseImg" class="form-input" placeholder="https://api.bltcy.ai">
+    </div>
+    <div class="form-group">
+      <label>图像模型名称</label>
+      <input type="text" id="apiModelImg" class="form-input" placeholder="gemini-3.1-flash-image-preview">
+    </div>
+    <div class="form-group">
+      <label>默认图像比例</label>
+      <select id="apiImgRatio" class="form-input">
+        <option value="3:4">3:4（竖版条漫）</option>
+        <option value="1:1">1:1（方形）</option>
+        <option value="16:9">16:9（横版）</option>
+        <option value="9:16">9:16（竖屏）</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>视频 API 类型</label>
+      <select id="videoApiType" class="form-input" onchange="onVideoTypeChange()">
+        <option value="volcengine">火山引擎 Doubao-Seedance</option>
+        <option value="kling">Kling AI（可图）</option>
+        <option value="runway">Runway ML</option>
+        <option value="hailuo">Hailuo（海螺）</option>
+        <option value="custom">自定义</option>
+      </select>
+    </div>
+    <div class="form-group" id="volcVideoGroup">
+      <label>火山引擎 API Key <span style="color:var(--accent);font-size:10px">（Doubao-Seedance）</span></label>
+      <input type="password" id="apiKeyVolc" class="form-input" placeholder="d8fbee83-...">
+    </div>
+    <div class="form-group" id="genericVideoGroup" style="display:none">
+      <label>视频生成 API Key <span style="color:var(--accent);font-size:10px">（Kling / Runway / Hailuo）</span></label>
+      <input type="password" id="apiKeyVideo" class="form-input" placeholder="待填入">
+    </div>
+    <div class="form-group" id="genericEndpointGroup" style="display:none">
+      <label>视频 API Endpoint</label>
+      <input type="text" id="apiEndpointVideo" class="form-input" placeholder="https://api.klingai.com/v1/videos/image2video">
+    </div>
+    <div class="form-group">
+      <label>公网服务器地址 <span style="color:var(--text-3);font-size:10px">（用于火山引擎读取图片，留空则仅文生视频）</span></label>
+      <input type="text" id="apiServerUrl" class="form-input" placeholder="http://your-server-ip:3003">
+    </div>
+    <div class="form-group">
+      <label>漫画画风</label>
+      <select id="comicStyle" class="form-input">
+        <option value="cartoon_medical">可爱卡通医学风</option>
+        <option value="manga">日式漫画风</option>
+        <option value="flat_illustration">扁平插画风</option>
+        <option value="realistic_comic">写实漫画风</option>
+        <option value="chibi">Q版萌系</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('settingsModal')">取消</button>
+      <button class="btn btn-accent" onclick="saveSettings()">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<!-- Episode Manager Modal -->
+<div class="modal-overlay" id="episodeModal">
+  <div class="modal" style="width:480px">
+    <h3>📚 剧集管理</h3>
+    <div id="episodeList" style="margin-bottom:16px"></div>
+    <button class="btn btn-accent" onclick="addEpisode()">+ 新建剧集</button>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('episodeModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Comic Preview Modal -->
+<div class="modal-overlay" id="comicPreviewModal">
+  <div class="preview-modal">
+    <div style="display:flex;align-items:center;gap:12px">
+      <h3 style="flex:1;margin:0">👁️ 漫画预览</h3>
+      <div style="display:flex;gap:8px">
+        <select id="previewLayout" onchange="renderComicPreview()" class="form-input" style="width:auto;padding:4px 8px;font-size:12px">
+          <option value="vertical">竖版条漫</option>
+          <option value="grid2">两列排版</option>
+          <option value="grid3">三列排版</option>
+        </select>
+        <button class="btn btn-sm btn-accent" onclick="exportComicStrip()">📥 导出合并图</button>
+        <button class="btn btn-sm btn-ghost" onclick="closeModal('comicPreviewModal')">✕ 关闭</button>
+      </div>
+    </div>
+    <div class="comic-canvas-wrap">
+      <canvas id="comicPreviewCanvas"></canvas>
+    </div>
+    <div style="font-size:11px;color:var(--text-3);text-align:center">
+      已生成 <span id="previewGenCount">0</span> 格 · 未生成的格子显示占位符
+    </div>
+  </div>
+</div>
+
+<!-- Library Direct Upload Modal -->
+<div class="modal-overlay" id="libraryUploadModal">
+  <div class="modal" style="width:420px">
+    <h3>🗂️ 上传到素材库</h3>
+    <p style="color:var(--text-2);font-size:12px;margin-bottom:16px">直接上传图片保存为角色或场景，之后任意剧集可直接调用，无需重新生成。</p>
+    <div style="display:flex;gap:12px;margin-bottom:14px">
+      <div id="luImgBox" style="width:90px;height:90px;background:var(--bg-0);border:2px dashed var(--border);border-radius:8px;display:grid;place-items:center;cursor:pointer;overflow:hidden;position:relative;flex-shrink:0" onclick="document.getElementById('luImgInput').click()">
+        <img id="luPreview" style="width:100%;height:100%;object-fit:cover;display:none">
+        <span id="luPlaceholder" style="font-size:28px;color:var(--text-3)">📷</span>
+        <input type="file" id="luImgInput" accept="image/*" style="display:none" onchange="previewImage(this,'luPreview','luPlaceholder')">
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+        <div class="form-group" style="margin:0">
+          <label>名称</label>
+          <input type="text" id="luName" class="form-input" placeholder="例如：心脏、张医生">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>类型</label>
+          <select id="luType" class="form-input">
+            <optgroup label="角色">
+              <option value="char:doctor">角色 - 医生/医护</option>
+              <option value="char:patient">角色 - 患者</option>
+              <option value="char:organ">角色 - 器官拟人</option>
+              <option value="char:molecule">角色 - 分子/细胞</option>
+              <option value="char:other">角色 - 其他</option>
+            </optgroup>
+            <optgroup label="场景">
+              <option value="scene:hospital">场景 - 医院/诊室</option>
+              <option value="scene:body_inside">场景 - 人体内部</option>
+              <option value="scene:organ">场景 - 器官环境</option>
+              <option value="scene:other">场景 - 其他</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>描述 (Prompt，用于 AI 生图时注入)</label>
+      <textarea id="luDesc" class="form-input" rows="2" placeholder="描述外观特征，用于生成一致形象..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('libraryUploadModal')">取消</button>
+      <button class="btn btn-accent" onclick="saveToLibrary()">保存到素材库</button>
+    </div>
+  </div>
+</div>
+
+<!-- Panel Detail Modal (for knowledge annotation) -->
+<div class="modal-overlay" id="knowledgeModal">
+  <div class="modal" style="width:420px">
+    <h3>📌 标注知识点</h3>
+    <p style="color:var(--text-2);font-size:12px;margin-bottom:16px">为当前分格添加医学知识点标注，将显示在画面旁边</p>
+    <div class="form-group">
+      <label>知识点标题</label>
+      <input type="text" id="kbTitle" class="form-input" placeholder="例如：胰岛素的作用机制">
+    </div>
+    <div class="form-group">
+      <label>科普内容</label>
+      <textarea id="kbContent" class="form-input" rows="4" placeholder="用通俗语言解释这个知识点..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>知识类别</label>
+      <select id="kbCategory" class="form-input">
+        <option value="mechanism">发病机制</option>
+        <option value="symptom">症状表现</option>
+        <option value="treatment">治疗方法</option>
+        <option value="prevention">预防措施</option>
+        <option value="anatomy">解剖知识</option>
+        <option value="drug">药物知识</option>
+        <option value="lifestyle">生活建议</option>
+      </select>
+    </div>
+    <div id="kbPanelTarget" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('knowledgeModal')">取消</button>
+      <button class="btn btn-accent" onclick="saveKnowledge()">保存标注</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STYLE DEFINITIONS =====
+const STYLES = [
+  {
+    id: 'ghibli',
+    name: '吉卜力风',
+    sub: 'Whimsical Anime',
+    icon: '🌿',
+    bg: 'linear-gradient(135deg,#3a7d44,#6aab5e)',
+    prefix: 'hand-painted watercolor anime illustration, soft diffused natural lighting, warm earthy green and amber tones, lush richly detailed nature backgrounds, expressive gentle rounded characters, delicate clean lineart, whimsical magical atmosphere, peaceful countryside aesthetic, Japanese animation style'
+  },
+  {
+    id: 'manga',
+    name: '日式少年漫',
+    sub: 'Shonen Manga',
+    icon: '⚡',
+    bg: 'linear-gradient(135deg,#1a1a2e,#4a4a8a)',
+    prefix: 'Shonen manga style, black and white with screentone halftone patterns, bold dynamic lineart, speed lines, expressive exaggerated faces, dramatic poses, Japanese comic panel style, high contrast ink illustration'
+  },
+  {
+    id: 'pixar',
+    name: '3D卡通风',
+    sub: '3D Animation',
+    icon: '🎭',
+    bg: 'linear-gradient(135deg,#e8743b,#f4c430)',
+    prefix: '3D rendered cartoon illustration, smooth rounded organic surfaces, subsurface scattering skin shading, large expressive eyes, vibrant saturated colors, soft rim lighting, shallow depth of field background blur, cheerful family-friendly character design, high quality CGI render style'
+  },
+  {
+    id: 'cartoon',
+    name: '美式卡通',
+    sub: 'American Cartoon',
+    icon: '💥',
+    bg: 'linear-gradient(135deg,#e63946,#f4a261)',
+    prefix: 'American cartoon style, thick black outlines, flat bright bold colors, exaggerated rubbery proportions, Cartoon Network aesthetic, simple clean shapes, high contrast, playful comedic style'
+  },
+  {
+    id: 'chibi',
+    name: 'Q版萌系',
+    sub: 'Kawaii Chibi',
+    icon: '🌸',
+    bg: 'linear-gradient(135deg,#ff6b9d,#c44dff)',
+    prefix: 'Super deformed chibi kawaii style, extremely cute tiny round characters, oversized heads with tiny bodies, huge sparkling eyes, pastel pink and lavender color palette, soft cell shading, adorable expressions, Japanese kawaii aesthetic'
+  },
+  {
+    id: 'flat',
+    name: '扁平插画',
+    sub: 'Flat Design',
+    icon: '📐',
+    bg: 'linear-gradient(135deg,#0077b6,#00b4d8)',
+    prefix: 'Flat design illustration, minimal shading, bold geometric shapes, clean solid colors, modern infographic style, no gradients, crisp vector-like aesthetic, material design inspired, clean white background sections'
+  },
+  {
+    id: 'watercolor',
+    name: '水彩插画',
+    sub: 'Watercolor',
+    icon: '🎨',
+    bg: 'linear-gradient(135deg,#7b9e87,#a8c5b5)',
+    prefix: 'Watercolor illustration, soft color washes, organic bleeding edges, loose expressive brushwork, visible paper texture, wet-on-wet technique, warm muted tones, hand-painted delicate feel, translucent layered colors'
+  },
+  {
+    id: 'vintage',
+    name: '复古科普',
+    sub: 'Vintage Science',
+    icon: '📚',
+    bg: 'linear-gradient(135deg,#8b5e3c,#c9a96e)',
+    prefix: 'Vintage 1950s scientific illustration style, engraving cross-hatching texture, muted earth tones sepia palette, educational textbook poster aesthetic, detailed anatomical drawing style, retro halftone printing, classic scientific diagram look'
+  },
+  {
+    id: 'cyber',
+    name: '赛博医学',
+    sub: 'Cyberpunk Medical',
+    icon: '💉',
+    bg: 'linear-gradient(135deg,#0d0221,#1a0533)',
+    prefix: 'Cyberpunk medical sci-fi style, neon blue and purple holographic glow, dark background with electric highlights, futuristic medical technology, digital glitch effects, translucent hologram displays, sleek technological aesthetic, tron-like glow'
+  },
+  {
+    id: 'fairytale',
+    name: '欧式童话',
+    sub: 'Fairy Tale',
+    icon: '🏰',
+    bg: 'linear-gradient(135deg,#6a0572,#ab83a1)',
+    prefix: 'European fairy tale illustration style, detailed ornamental storybook art, rich jewel tones, Arthur Rackham and Edmund Dulac inspired, intricate decorative borders, whimsical magical atmosphere, luminous golden highlights, enchanted forest aesthetic'
+  }
+];
+
+function getStylePrefix() {
+  const id = localStorage.getItem('mc_style') || '';
+  const style = STYLES.find(s => s.id === id);
+  return style ? style.prefix : '';
+}
+
+function getStyleObj() {
+  const id = localStorage.getItem('mc_style') || '';
+  return STYLES.find(s => s.id === id) || null;
+}
+
+function selectStyle(id) {
+  localStorage.setItem('mc_style', id);
+  renderStylePicker();
+  renderStylePickerModal();
+  updateStyleBadge();
+  if (ep().panels.length === 0 && currentStep === 0) renderCenter();
+}
+
+function confirmStyle() {
+  if (!localStorage.getItem('mc_style')) { showToast('⚠️ 请先选择一种风格'); return; }
+  setStep(1);
+  showToast('✅ 风格已锁定，开始创作吧！');
+}
+
+function openStyleModal() {
+  renderStylePickerModal();
+  document.getElementById('styleModal').classList.add('show');
+}
+
+function confirmStyleModal() {
+  if (!localStorage.getItem('mc_style')) { showToast('⚠️ 请先选择一种风格'); return; }
+  document.getElementById('styleModal').classList.remove('show');
+  updateStyleBadge();
+  showToast('✅ 风格已锁定，开始创作吧！');
+}
+
+function renderStylePickerModal() {
+  const el = document.getElementById('stylePickerModal');
+  if (!el) return;
+  const cur = localStorage.getItem('mc_style') || '';
+  el.innerHTML = STYLES.map(s => `
+    <div class="style-card ${s.id === cur ? 'selected' : ''}" style="background:${s.bg}" onclick="selectStyleModal('${s.id}')">
+      <div class="style-icon">${s.icon}</div>
+      <div class="style-name">${s.name}</div>
+      <div class="style-sub">${s.sub}</div>
+    </div>
+  `).join('');
+  const btn = document.getElementById('confirmStyleBtn');
+  if (btn) btn.disabled = !cur;
+}
+
+function selectStyleModal(id) {
+  localStorage.setItem('mc_style', id);
+  renderStylePickerModal();
+  renderStylePicker();
+  updateStyleBadge();
+  const btn = document.getElementById('confirmStyleBtn');
+  if (btn) btn.disabled = false;
+}
+
+function updateStyleBadge() {
+  const s = getStyleObj();
+  const badge = document.getElementById('styleBadge');
+  if (!badge) return;
+  if (s) {
+    badge.style.display = 'flex';
+    badge.textContent = `${s.icon} ${s.name}`;
+    badge.style.background = s.bg;
+    badge.style.color = '#fff';
+    badge.style.border = 'none';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function renderStylePicker() {
+  const el = document.getElementById('stylePicker');
+  if (!el) return;
+  const cur = localStorage.getItem('mc_style') || '';
+  el.innerHTML = STYLES.map(s => `
+    <div class="style-card ${s.id === cur ? 'selected' : ''}" style="background:${s.bg}" onclick="selectStyle('${s.id}')">
+      <div class="style-icon">${s.icon}</div>
+      <div class="style-name">${s.name}</div>
+      <div class="style-sub">${s.sub}</div>
+    </div>
+  `).join('');
+}
+
+// ===== DATA =====
+let episodes = [{ id: 1, title: '第1集', topic: '', panels: [], script: '', knowledgePoints: '' }];
+let currentEpisodeIdx = 0;
+let currentChapterIdx = 0;
+let characters = [];
+let scenes = [];
+let knowledgeBase = [];
+let editingCharId = null;
+let editingSceneId = null;
+let editingKbPanelIdx = null;
+let currentLayout = 'strip';
+let currentStep = 0;
+
+const MEDICAL_TOPICS = [
+  '糖尿病', '高血压', '心脏病', '肿瘤', '免疫系统', '神经系统',
+  '消化系统', '呼吸系统', '肝脏健康', '肾脏功能', '骨骼关节', '眼科知识',
+  '传染病', '过敏反应', '皮肤病', '妇女健康', '儿童健康', '急救知识'
+];
+
+const MOCK_COLORS = [
+  ['#1a3a2a', '#2d6a4f'], ['#1a2a3e', '#1f4e79'], ['#3a1a2e', '#7b2d6a'],
+  ['#2a1a1a', '#8b3a3a'], ['#1a2a3a', '#2980b9'], ['#2a1a3a', '#6c3483'],
+  ['#1a3a3a', '#1a7a6e'], ['#3a2a1a', '#8b6914']
+];
+
+// ===== HELPERS =====
+function ep() { return episodes[currentEpisodeIdx]; }
+
+function showToast(msg) {
+  addLog(msg);
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function addLog(msg, type = 'info') {
+  const logs = document.getElementById('systemLogs');
+  if (!logs) return;
+  const entry = document.createElement('div');
+  const time = new Date().toLocaleTimeString();
+  const color = type === 'error' ? 'var(--red)' : type === 'success' ? 'var(--cyan)' : 'var(--text-2)';
+  entry.innerHTML = `<span style="color:var(--text-3)">[${time}]</span> <span style="color:${color}">${msg}</span>`;
+  logs.appendChild(entry);
+  logs.scrollTop = logs.scrollHeight;
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function previewImage(input, imgId, phId) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  if (file.size > 5 * 1024 * 1024) { showToast('⚠️ 图片过大，请上传 5MB 以内的图片'); return; }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const el = document.getElementById(imgId);
+    el.src = e.target.result;
+    el.style.display = 'block';
+    const ph = document.getElementById(phId);
+    if (ph) ph.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+// ===== ROBUST JSON PARSER (handles LLM quirks) =====
+function safeParseJSON(raw) {
+  // 1. Strip markdown code fences
+  let text = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+
+  // 2. Find outermost { ... } or [ ... ]
+  const firstBrace = text.indexOf('{');
+  const firstBracket = text.indexOf('[');
+  let start = -1, endChar = '';
+  if (firstBrace !== -1 && (firstBracket === -1 || firstBrace < firstBracket)) {
+    start = firstBrace; endChar = '}';
+  } else if (firstBracket !== -1) {
+    start = firstBracket; endChar = ']';
+  }
+  if (start !== -1) {
+    const last = text.lastIndexOf(endChar);
+    if (last > start) text = text.slice(start, last + 1);
+  }
+
+  // 3. Try direct parse first
+  try { return JSON.parse(text); } catch (_) {}
+
+  // 4. Character-by-character repair:
+  //    - escape bare newlines/tabs inside strings
+  //    - detect inner ASCII quotes (not followed by , } ] : whitespace/end) and escape them
+  try { return JSON.parse(repairJSON(text)); } catch (e) {
+    throw new Error(`JSON 解析失败: ${e.message}\n原始内容前200字符: ${raw.slice(0, 200)}`);
+  }
+}
+
+function repairJSON(text) {
+  let out = '';
+  let inStr = false;
+  let escaped = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (escaped) { out += ch; escaped = false; continue; }
+    if (ch === '\\') { out += ch; escaped = true; continue; }
+
+    if (ch === '"') {
+      if (!inStr) {
+        inStr = true; out += ch; continue;
+      }
+      // Inside a string — peek ahead to decide: closing quote or inner quote?
+      let j = i + 1;
+      while (j < text.length && (text[j] === ' ' || text[j] === '\t')) j++;
+      const nxt = text[j] ?? '';
+      if (nxt === ',' || nxt === '}' || nxt === ']' || nxt === ':' || nxt === '\n' || nxt === '\r' || nxt === '') {
+        inStr = false; out += ch; // legitimate closing quote
+      } else {
+        out += '\\"'; // inner quote — escape it
+      }
+      continue;
+    }
+
+    if (inStr) {
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+    }
+
+    out += ch;
+  }
+  return out;
+}
+
+// ===== LLM HELPER (OpenAI-compatible — works with Claude, GPT, etc.) =====
+async function callLLM(systemPrompt, userContent) {
+  const key = localStorage.getItem('mc_llm_key') || '';
+  const url = localStorage.getItem('mc_llm_url') || 'https://api.bltcy.ai/v1/chat/completions';
+  const model = localStorage.getItem('mc_llm_model') || 'claude-sonnet-4-6';
+  if (!key) throw new Error('请先在 ⚙️ 设置 中填写 LLM API Key');
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent }
+      ],
+      response_format: { type: 'json_object' },
+      max_tokens: 4096
+    })
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`LLM API ${response.status}: ${errText.substring(0, 100)}`);
+  }
+
+  const data = await response.json();
+  const text = data.choices?.[0]?.message?.content;
+  if (!text) throw new Error('AI 返回内容为空');
+  return text;
+}
+
+// ===== IMAGE GENERATION (Gemini natively generates images) =====
+async function callImageAPI(prompt, refImageBase64 = null) {
+  const key = localStorage.getItem('mc_img_key') || '';
+  const model = localStorage.getItem('mc_img_model') || 'gemini-3.1-flash-image-preview';
+  const baseUrl = localStorage.getItem('mc_img_baseurl') || 'https://api.bltcy.ai';
+  const aspectRatio = localStorage.getItem('mc_img_ratio') || '3:4';
+  if (!key) return null; // fall back to mock
+
+  const url = `${baseUrl}/v1beta/models/${model}:generateContent`;
+
+  const parts = [];
+  if (refImageBase64) {
+    // Strip data URL header if present
+    const b64 = refImageBase64.replace(/^data:image\/\w+;base64,/, '');
+    parts.push({ inlineData: { data: b64, mimeType: 'image/png' } });
+  }
+  parts.push({ text: prompt });
+
+  const body = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      imageConfig: { aspectRatio, imageSize: '1K' },
+      responseModalities: ['IMAGE']
+    }
+  };
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+    body: JSON.stringify(body)
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Image API ${response.status}: ${errText.substring(0, 100)}`);
+  }
+
+  const data = await response.json();
+  // Extract base64 image from Gemini response
+  const imgPart = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+  if (!imgPart) throw new Error('Image API 未返回图片数据');
+  return `data:${imgPart.inlineData.mimeType};base64,${imgPart.inlineData.data}`;
+}
+
+// ===== TOPIC CHIPS =====
+function renderTopicChips() {
+  document.getElementById('topicChips').innerHTML = MEDICAL_TOPICS.map(t =>
+    `<span class="topic-chip" onclick="selectTopic('${t}')">${t}</span>`
+  ).join('');
+}
+
+function selectTopic(topic) {
+  document.getElementById('episodeTitle').value = topic + '是怎么发生的？';
+  document.querySelectorAll('.topic-chip').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  showToast(`已选择主题：${topic}`);
+}
+
+// ===== CHAPTER NAV =====
+function renderChapterNav() {
+  const panels = ep().panels;
+  const nav = document.getElementById('chapterNav');
+  if (panels.length === 0) { nav.innerHTML = ''; return; }
+
+  nav.innerHTML = `<div class="panel-header"><span>分格列表</span><span class="count" style="background:var(--bg-3);padding:1px 7px;border-radius:10px;font-size:10px">${panels.length}</span></div>` +
+    panels.map((p, i) => {
+      const st = p.img ? 'ch-done' : p.status === 'generating' ? 'ch-wip' : 'ch-empty';
+      return `<div class="chapter-item ${i === currentChapterIdx ? 'active' : ''}" onclick="selectChapter(${i})">
+        <div class="chapter-num">${i + 1}</div>
+        <div class="chapter-info">
+          <div class="chapter-title">${p.title || '分格 ' + (i + 1)}</div>
+          <div class="chapter-sub">${p.img ? '✅ 已生成' : p.status === 'generating' ? '⏳ 生成中' : '等待生成'}</div>
+        </div>
+        <div class="chapter-status ${st}"></div>
+      </div>`;
+    }).join('');
+}
+
+// ===== RENDER CENTER =====
+function renderCenter() {
+  const isExport = currentStep === 2;
+
+  document.getElementById('storyboardView').style.display = (!isExport) ? 'flex' : 'none';
+  document.getElementById('assetView').style.display = 'none';
+  document.getElementById('exportView').style.display = isExport ? 'flex' : 'none';
+  document.getElementById('panelGridView').style.display = 'none';
+  document.getElementById('centerScroll').style.display = 'none';
+
+  const actions = document.getElementById('centerHeaderActions');
+
+  if (currentStep === 0) {
+    document.getElementById('centerTitle').textContent = '选择画面风格';
+    document.getElementById('centerScroll').style.display = 'flex';
+    const hasStyle = !!localStorage.getItem('mc_style');
+    const curStyleName = (() => { const s = STYLES.find(x => x.id === localStorage.getItem('mc_style')); return s ? s.icon + ' ' + s.name : ''; })();
+    document.getElementById('centerScroll').innerHTML = `
+      <div style="padding:24px;max-width:900px;margin:0 auto;width:100%">
+        <div style="margin-bottom:16px">
+          <div style="font-size:15px;font-weight:700;margin-bottom:4px">🎨 画面风格锁定 <span style="font-size:11px;font-weight:400;color:var(--text-3)">选定后所有分格、角色图均统一使用此风格</span></div>
+          ${hasStyle ? `<div style="font-size:11px;color:var(--accent)">✅ 当前风格：${curStyleName}，可点击下方卡片重新选择</div>` : `<div style="font-size:11px;color:var(--orange)">⚠️ 请选择风格，再在左侧填写主题点击「一键开始创作」</div>`}
+        </div>
+        <div class="style-grid" id="stylePicker"></div>
+      </div>`;
+    if (actions) actions.innerHTML = '';
+    renderStylePicker();
+    return;
+  }
+
+  if (currentStep === 1) {
+    const panels = ep().panels;
+    document.getElementById('centerTitle').textContent = `制作中（${panels.filter(p=>p.img).length}/${panels.length} 格已生图）`;
+    if (actions) actions.innerHTML = `<button class="btn btn-sm btn-ghost" onclick="openComicPreview()">👁️ 预览</button>`;
+
+    if (panels.length === 0) {
+      document.getElementById('centerScroll').style.display = 'flex';
+      document.getElementById('centerScroll').innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-3);gap:12px">
+        <span style="font-size:48px">✏️</span>
+        <span style="font-size:14px;font-weight:700">在左侧填写主题，点击「一键开始创作」</span>
+      </div>`;
+      return;
+    }
+
+    document.getElementById('panelGridView').style.display = 'flex';
+    renderPanelGrid();
+    return;
+  }
+
+  if (currentStep === 2) {
+    document.getElementById('centerTitle').textContent = '导出作品';
+    if (actions) actions.innerHTML = '';
+    renderVideoView();
+    updateVideoDurationHint();
+    renderVideoMockWarning();
+    return;
+  }
+}
+
+// ===== RENDER RIGHT PANEL =====
+function renderRightPanel() {
+  const panels = ep().panels;
+  let genCount = 0;
+  let galleryHtml = '';
+  panels.forEach((p, i) => {
+    if (p.img) genCount++;
+    const dotColor = p.img ? 'var(--cyan)' : p.status === 'generating' ? 'var(--orange)' : 'var(--bg-3)';
+    galleryHtml += `<div class="gallery-item" onclick="selectChapter(${i})">
+      <div class="gi-img" ${p.img ? `style="background-image:url(${p.img});background-size:cover"` : ''}>
+        ${!p.img ? (p.status === 'generating' ? '⏳' : '🖼️') : ''}
+      </div>
+      <div class="gi-label" style="display:flex;align-items:center;gap:4px">
+        <span style="width:5px;height:5px;border-radius:50%;background:${dotColor};flex-shrink:0"></span>
+        格${i + 1} ${p.title ? '· ' + p.title.substring(0, 6) : ''}
+      </div>
+    </div>`;
+  });
+
+  const elGallery = document.getElementById('galleryGrid');
+  const elCount = document.getElementById('galleryCount');
+  const elTotal = document.getElementById('galleryTotal');
+  const elDlBtn = document.getElementById('dlAllBtn');
+  if (elGallery) elGallery.innerHTML = galleryHtml;
+  if (elCount) elCount.textContent = genCount;
+  if (elTotal) elTotal.textContent = panels.length;
+  if (elDlBtn) elDlBtn.disabled = genCount === 0;
+
+  // Knowledge list
+  const elKb = document.getElementById('knowledgeList');
+  if (elKb) {
+    if (knowledgeBase.length === 0) {
+      elKb.innerHTML = '<div style="font-size:11px;color:var(--text-3);text-align:center;padding:20px">暂无知识点</div>';
+    } else {
+      elKb.innerHTML = knowledgeBase.map((k, i) => `<div class="kb-item">
+        <div class="kb-title">${k.title}</div>
+        <div class="kb-desc">${k.content.substring(0, 60)}${k.content.length > 60 ? '...' : ''}</div>
+        <span class="kb-tag knowledge-tag">${k.category} · 第${k.panelIdx + 1}格</span>
+      </div>`).join('');
+    }
+  }
+
+  const elRiPanels = document.getElementById('riPanels');
+  const elRiKb = document.getElementById('riKnowledge');
+  if (elRiPanels) elRiPanels.textContent = `${genCount}/${panels.length}`;
+  if (elRiKb) elRiKb.textContent = knowledgeBase.length;
+  const elRiChars = document.getElementById('riChars');
+  if (elRiChars) elRiChars.textContent = characters.length;
+}
+
+// ===== SUBMIT BAR =====
+function renderSubmitBar() {
+  const bar = document.getElementById('submitBar');
+  const panels = ep().panels;
+  if (!bar || panels.length === 0) { if (bar) bar.innerHTML = ''; return; }
+
+  const p = panels[currentChapterIdx];
+  if (!p) { bar.innerHTML = ''; return; }
+
+  const done = panels.filter(x => x.img).length;
+  const total = panels.length;
+  const allDone = done === total && total > 0;
+
+  bar.innerHTML = `<div class="submit-bar-inner">
+    <div style="flex:1;display:flex;gap:16px;align-items:center;font-size:11px;color:var(--text-3)">
+      <span style="font-weight:700;color:var(--text-1)">${p.title || '分格 ' + (currentChapterIdx + 1)}</span>
+      <span>已生成 ${done}/${total} 格</span>
+      ${allDone ? '<span style="color:var(--cyan);font-weight:700">✅ 本集完成</span>' : ''}
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-sm btn-ghost" onclick="addPanel()">+ 新增格</button>
+      ${allDone
+        ? `<button class="btn btn-sm btn-blue" onclick="setStep(2)">🎬 去导出 →</button>`
+        : `<button class="btn btn-sm btn-blue" onclick="aiGenerateAllPanels()" ${panels.some(x => x.status === 'generating') ? 'disabled' : ''}>⚡ 批量生成所有格</button>`}
+    </div>
+  </div>`;
+}
+
+// ===== ONE-CLICK START =====
+async function startCreating() {
+  if (!localStorage.getItem('mc_style')) { openStyleModal(); return; }
+  const topic = document.getElementById('episodeTitle').value.trim();
+  if (!topic) { showToast('⚠️ 请先输入科普主题'); document.getElementById('episodeTitle').focus(); return; }
+
+  const btn = document.getElementById('startCreatingBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '创作中，请稍候...'; }
+
+  try {
+    // Step 1: generate script
+    addLog('[1/3] 生成剧本中...', 'info');
+    await aiGenerateScript();
+
+    // Step 2: parse panels
+    addLog('[2/3] 解析分格中...', 'info');
+    await parseScript();
+
+    // Step 3: extract characters & scenes silently
+    addLog('[3/3] 提取角色场景...', 'info');
+    try { await aiGenerateCharacters(); } catch(e) {}
+    try { await aiGenerateScenes(); } catch(e) {}
+
+    setStep(1);
+    showToast('✅ 创作完成！请检查分格内容，然后点击「批量生图」');
+  } catch(e) {
+    showToast('❌ 创作失败: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🚀 一键开始创作'; }
+  }
+}
+
+function toggleAdvanced() {
+  const p = document.getElementById('advancedPanel');
+  const a = document.getElementById('advancedArrow');
+  const show = p.style.display === 'none';
+  p.style.display = show ? 'block' : 'none';
+  if (a) a.textContent = show ? '▾' : '›';
+}
+
+// ===== PANEL GRID VIEW =====
+function renderPanelGrid() {
+  const panels = ep().panels;
+  const grid = document.getElementById('panelGrid');
+  if (!grid) return;
+
+  grid.innerHTML = panels.map((p, i) => {
+    const statusColor = p.img ? 'var(--accent)' : p.status === 'generating' ? 'var(--orange)' : 'var(--border)';
+    const statusText = p.img ? '✅' : p.status === 'generating' ? '⏳' : '○';
+    return `
+    <div class="panel-card ${i === currentChapterIdx ? 'active-card' : ''}" onclick="selectPanelCard(${i})">
+      <div class="panel-card-img">
+        ${p.img
+          ? `<img src="${p.img}" alt="格${i+1}">`
+          : `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text-3)">
+              <span style="font-size:28px">${p.status==='generating'?'⏳':'🖼️'}</span>
+              <span style="font-size:9px">${p.status==='generating'?'生成中...':'未生成'}</span>
+             </div>`}
+        <div style="position:absolute;top:6px;left:6px;width:18px;height:18px;border-radius:50%;background:var(--bg-0);display:grid;place-items:center;font-size:9px;font-weight:700;border:1px solid ${statusColor};color:${statusColor}">${i+1}</div>
+      </div>
+      <div class="panel-card-body">
+        <div class="panel-card-title">${p.title || '分格 '+(i+1)}</div>
+        ${p.narration ? `<div class="panel-card-narration">🎙️ ${p.narration}</div>` : ''}
+        <div class="panel-card-actions">
+          <button class="btn btn-sm btn-accent" style="flex:1;font-size:10px;padding:3px 6px" onclick="event.stopPropagation();generatePanel(${i})" ${p.status==='generating'?'disabled':''} id="genBtn-${i}">${p.img?'🔄':'⚡'} 生成</button>
+          <button class="btn btn-sm btn-ghost" style="font-size:10px;padding:3px 6px" onclick="event.stopPropagation();openPanelEdit(${i})">✏️</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectPanelCard(idx) {
+  currentChapterIdx = idx;
+  renderPanelGrid();
+}
+
+function openPanelEdit(idx) {
+  currentChapterIdx = idx;
+  // Show a simple inline edit modal
+  const p = ep().panels[idx];
+  const html = `
+    <div class="modal-overlay show" id="panelEditModal" onclick="if(event.target===this)closeModal('panelEditModal')">
+      <div class="modal" style="width:500px">
+        <h3>✏️ 编辑分格 ${idx+1}：${p.title||''}</h3>
+        <div class="form-group">
+          <label>标题</label>
+          <input type="text" id="peTitle" class="form-input" value="${(p.title||'').replace(/"/g,'&quot;')}">
+        </div>
+        <div class="form-group">
+          <label>🎙️ 旁白文案</label>
+          <textarea id="peNarration" class="form-input" rows="2">${p.narration||''}</textarea>
+        </div>
+        <div class="form-group">
+          <label>画面描述 Prompt</label>
+          <textarea id="pePrompt" class="form-input" rows="4">${p.prompt||''}</textarea>
+        </div>
+        <div class="form-group">
+          <label>对白</label>
+          <input type="text" id="peDialogue" class="form-input" value="${(p.dialogue||'').replace(/"/g,'&quot;')}">
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" onclick="closeModal('panelEditModal')">取消</button>
+          <button class="btn btn-accent" onclick="savePanelEdit(${idx})">保存</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function savePanelEdit(idx) {
+  const p = ep().panels[idx];
+  p.title = document.getElementById('peTitle').value;
+  p.narration = document.getElementById('peNarration').value;
+  p.prompt = document.getElementById('pePrompt').value;
+  p.dialogue = document.getElementById('peDialogue').value;
+  closeModal('panelEditModal');
+  renderPanelGrid();
+  renderChapterNav();
+}
+
+function renderExportStats() {
+  const panels = ep().panels;
+  const imgDone = panels.filter(p => p.img).length;
+  const vidDone = panels.filter(p => p.videoStatus === 'done').length;
+  const el = document.getElementById('exportStats');
+  if (!el) return;
+  el.innerHTML = `
+    <div>🖼️ 分格图：<b style="color:var(--accent)">${imgDone}/${panels.length}</b> 张已生成</div>
+    <div>🎬 视频：<b style="color:var(--blue)">${vidDone}/${panels.length}</b> 段已生成</div>
+    <div>📖 当前集：${ep().title || '第1集'}</div>`;
+}
+
+function renderVideoMockWarning() {
+  const el = document.getElementById('videoMockWarning');
+  if (!el) return;
+  const videoType = localStorage.getItem('mc_video_type') || 'volcengine';
+  const isMock = videoType === 'volcengine' ? !localStorage.getItem('mc_video_key_volc') : !localStorage.getItem('mc_video_key');
+  el.innerHTML = isMock ? `<div style="background:var(--orange-dim);border:1px solid var(--orange);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:11px;color:var(--orange)">⚠️ 演示模式，填入视频 API Key 后生成真实视频。点右上角 ⚙️ 设置。</div>` : '';
+}
+
+// ===== AI FUNCTIONS =====
+async function aiGenerateScript() {
+  const topic = document.getElementById('episodeTitle').value.trim();
+  const kp = document.getElementById('knowledgePoints').value.trim();
+  if (!topic) { showToast('⚠️ 请先输入科普主题'); return; }
+
+  showToast('🤖 AI 正在生成医学科普剧本...');
+
+  try {
+    const result = await callLLM(`
+你是一位专业的医学科普漫画编剧，擅长用生动有趣的故事来讲解复杂的医学知识。
+
+# 创作目标
+本剧本将被制作为 1-2 分钟的医学科普短视频（16-24 个分格画面，每格约 5 秒）。
+
+# 创作要求
+1. 用拟人化手法让医学概念变得有趣（器官、细胞、分子都可以是角色）
+2. 故事结构完整：开篇设疑（引入问题）→ 展开讲解（核心知识）→ 结尾升华（行动建议或总结）
+3. 知识点自然融入剧情，不生硬说教，每个场景/段落推进一个知识点
+4. 语言通俗易懂，口语化，适合视频解说朗读（每句不超过25字）
+5. 每集聚焦2-3个核心知识点，有足够内容撑起1-2分钟
+6. 剧本分段清晰，每段对应1-2格画面，共约16-24段
+
+# 输出格式
+按以下结构输出，STORY 标签内的剧本自由书写，不用转义：
+
+<TITLE>本集标题</TITLE>
+<STORY>
+完整故事剧本（1000-1500字，分段清晰，每段开头可用【场景名】标注，对话用引号，旁白直接写）
+</STORY>
+<META>
+{"characters":[{"name":"角色名","type":"doctor/patient/organ/molecule","desc":"英文外观描述","role":"职能"}],"scenes":[{"name":"场景名","type":"hospital/body_inside/organ/lab/everyday/other","desc":"英文视觉描述"}],"knowledge_summary":["知识点1","知识点2","知识点3"]}
+</META>`,
+      `科普主题：${topic}\n已知知识点：${kp || '请AI自动提炼'}`
+    );
+
+    // Parse tagged sections — STORY is free text, only META needs JSON
+    const titleMatch = result.match(/<TITLE>([\s\S]*?)<\/TITLE>/i);
+    const scriptMatch = result.match(/<STORY>([\s\S]*?)<\/STORY>/i);
+    const metaMatch = result.match(/<META>([\s\S]*?)<\/META>/i);
+
+    const scriptText = scriptMatch ? scriptMatch[1].trim() : '';
+    const titleText = titleMatch ? titleMatch[1].trim() : topic;
+    const data = metaMatch ? safeParseJSON(metaMatch[1].trim()) : {};
+
+    document.getElementById('scriptText').value = scriptText;
+    document.getElementById('episodeTitle').value = titleText;
+
+    // Auto-populate characters and scenes
+    if (data.characters) {
+      data.characters.forEach((c, i) => {
+        characters.push({ id: Date.now() + i, name: c.name, type: c.type, desc: c.desc, role: c.role, emoji: getTypeEmoji(c.type), locked: false, refImg: null, chapterIds: [] });
+      });
+    }
+    if (data.scenes) {
+      data.scenes.forEach((s, i) => {
+        scenes.push({ id: Date.now() + 100 + i, name: s.name, type: s.type, desc: s.desc, locked: false, refImg: null, chapterIds: [] });
+      });
+    }
+    if (data.knowledge_summary) {
+      document.getElementById('knowledgePoints').value = data.knowledge_summary.join('\n');
+    }
+
+    renderAssetsLeft();
+    showToast('✅ 剧本生成完成！已自动识别角色和场景');
+  } catch (e) {
+    showToast('❌ 生成失败: ' + e.message);
+    console.error(e);
+  }
+}
+
+async function aiRefineScript() {
+  const script = document.getElementById('scriptText').value.trim();
+  if (!script) { showToast('⚠️ 请先输入剧本内容'); return; }
+  showToast('✨ AI 正在优化剧本...');
+  try {
+    const result = await callLLM(`你是医学科普漫画编剧。优化以下剧本，使其更生动有趣、更适合漫画表达。直接返回优化后的剧本文本，不要 JSON 格式，不要解释。`, script);
+    document.getElementById('scriptText').value = result.trim();
+    showToast('✅ 剧本优化完成');
+  } catch (e) {
+    showToast('❌ 优化失败: ' + e.message);
+  }
+}
+
+async function parseScript() {
+  const script = document.getElementById('scriptText').value.trim();
+  const topic = document.getElementById('episodeTitle').value.trim();
+  if (!script) { showToast('⚠️ 请先输入剧本内容'); return; }
+
+  showToast('🔍 AI 正在解析分格方案...');
+
+  try {
+    const result = await callLLM(`
+你是医学科普短视频的分格导演。目标：将剧本拆分为 16-24 个分格画面，每格约 5 秒，合计约 1-2 分钟视频。
+
+每格包含：
+- 标题（简短中文，3-8字）
+- 画面描述（英文 prompt，用于 AI 生图，描述场景、角色动作、构图、表情）
+- 旁白/解说（中文，该格画面期间的配音文案，约 20-40 字，口语化，可朗读约 5 秒）
+- 台词/对白（角色说的话，可留空）
+- 关联知识点（本格传递的核心医学知识，可留空）
+
+分格节奏要求：
+- 前 2-3 格：开篇引入，设置问题/钩子，抓住注意力
+- 中间 12-18 格：分步讲解核心知识，每格推进一个小知识点
+- 最后 2-3 格：总结升华，给出行动建议
+
+输出严格 JSON：
+{
+  "panels": [
+    {
+      "title": "格子标题",
+      "prompt": "image generation prompt in English, cartoon medical science style, bright colors, cute chibi characters, clear composition...",
+      "narration": "旁白解说文案（中文，约20-40字，口语化，配合画面朗读）",
+      "dialogue": "角色对白（可留空）",
+      "knowledge": "本格知识点（可留空）"
+    }
+  ],
+  "characters": [{"name":"","type":"","desc":"外观prompt","role":""}],
+  "scenes": [{"name":"","type":"","desc":"场景prompt"}]
+}
+漫画风格：卡通医学科普风，画面明亮温馨，角色可爱生动，构图清晰，适合竖版短视频。格数目标：16-24格。`,
+      `主题：${topic}\n剧本：${script}`
+    );
+
+    const data = safeParseJSON(result);
+
+    ep().panels = (data.panels || []).map((p, i) => ({
+      id: i,
+      title: p.title || `分格 ${i + 1}`,
+      prompt: p.prompt || '',
+      narration: p.narration || '',
+      dialogue: p.dialogue || '',
+      knowledge: p.knowledge || '',
+      img: null,
+      status: 'empty',
+      aiGenerated: true
+    }));
+
+    // Auto-add characters and scenes if new ones found
+    if (data.characters) {
+      data.characters.forEach((c, i) => {
+        if (!characters.find(x => x.name === c.name)) {
+          characters.push({ id: Date.now() + i, name: c.name, type: c.type || 'other', desc: c.desc, role: c.role, emoji: getTypeEmoji(c.type), locked: false, refImg: null, chapterIds: [] });
+        }
+      });
+    }
+    if (data.scenes) {
+      data.scenes.forEach((s, i) => {
+        if (!scenes.find(x => x.name === s.name)) {
+          scenes.push({ id: Date.now() + 100 + i, name: s.name, type: s.type || 'other', desc: s.desc, locked: false, refImg: null, chapterIds: [] });
+        }
+      });
+    }
+
+    // Auto-add panel knowledge to knowledge base
+    ep().panels.forEach((p, i) => {
+      if (p.knowledge) {
+        knowledgeBase.push({ panelIdx: i, title: p.title, content: p.knowledge, category: '自动提取' });
+      }
+    });
+
+    currentChapterIdx = 0;
+    renderChapterNav();
+    renderCenter();
+    renderRightPanel();
+    renderAssetsLeft();
+    showToast(`✅ 解析完成！生成 ${ep().panels.length} 个分格`);
+    setStep(1);
+  } catch (e) {
+    showToast('❌ 解析失败: ' + e.message);
+    console.error(e);
+  }
+}
+
+async function aiOptimizePanel(idx) {
+  const p = ep().panels[idx];
+  if (!p || !p.prompt.trim()) { showToast('⚠️ 请先填写画面描述'); return; }
+  showToast('✨ AI 优化分格描述...');
+  try {
+    const result = await callLLM(`你是医学科普漫画AI绘图专家。优化以下分格的图像生成Prompt，使其更适合生成高质量的卡通医学科普漫画格。要求：卡通风格、角色可爱、画面清晰、色彩明亮。直接返回优化后的英文Prompt字符串，不要JSON，不要解释。`, p.prompt);
+    ep().panels[idx].prompt = result.trim();
+    renderCenter();
+    showToast('✅ 分格描述已优化');
+  } catch (e) {
+    showToast('❌ 优化失败: ' + e.message);
+  }
+}
+
+// ===== MOCK IMAGE GENERATION =====
+function createMockPanel(idx) {
+  const p = ep().panels[idx];
+  const cv = document.createElement('canvas');
+  const ratio = currentLayout === 'strip' ? [3, 4] : currentLayout === 'page' ? [2, 3] : [1, 1];
+  cv.width = 300; cv.height = Math.round(300 * ratio[1] / ratio[0]);
+  const ctx = cv.getContext('2d');
+
+  const ci = idx % MOCK_COLORS.length;
+  const [c1, c2] = MOCK_COLORS[ci];
+  const g = ctx.createLinearGradient(0, 0, cv.width, cv.height);
+  g.addColorStop(0, c1); g.addColorStop(1, c2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+
+  // Panel border (comic style)
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+  ctx.strokeRect(4, 4, cv.width - 8, cv.height - 8);
+
+  // Text
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = `bold ${Math.round(cv.width * 0.055)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`第${idx + 1}格`, cv.width / 2, cv.height * 0.45);
+
+  if (p.title) {
+    ctx.font = `${Math.round(cv.width * 0.04)}px sans-serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillText(p.title.substring(0, 8), cv.width / 2, cv.height * 0.58);
+  }
+
+  if (p.dialogue) {
+    // Speech bubble
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.beginPath(); ctx.roundRect(10, cv.height * 0.7, cv.width - 20, cv.height * 0.22, 6); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.font = `${Math.round(cv.width * 0.038)}px sans-serif`;
+    const maxLen = Math.floor((cv.width - 30) / (cv.width * 0.038 * 0.6));
+    ctx.fillText(p.dialogue.substring(0, maxLen), cv.width / 2, cv.height * 0.83);
+  }
+
+  // Knowledge indicator
+  const panelKb = knowledgeBase.filter(k => k.panelIdx === idx);
+  if (panelKb.length > 0) {
+    ctx.fillStyle = 'rgba(56,139,253,0.8)';
+    ctx.fillRect(cv.width - 28, 8, 20, 20);
+    ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif';
+    ctx.fillText('📚', cv.width - 22, 22);
+  }
+
+  return cv.toDataURL();
+}
+
+async function generatePanel(idx) {
+  const p = ep().panels[idx];
+  if (!p.prompt.trim()) { showToast('⚠️ 请先填写画面描述'); return; }
+
+  const btn = document.getElementById(`genBtn-${idx}`);
+  if (btn) btn.disabled = true;
+
+  p.status = 'generating';
+  renderChapterNav(); renderCenter(); renderRightPanel();
+
+  const hasImgKey = !!localStorage.getItem('mc_img_key');
+
+  if (hasImgKey) {
+    // ── 真实生图 ──
+    try {
+      showToast(`🎨 第 ${idx + 1} 格 AI 生图中...`);
+
+      // Build prompt: inject locked style prefix + character/scene descriptions
+      const stylePrefix = getStylePrefix();
+      const linkedChars = characters.filter(c => c.locked && c.chapterIds.includes(idx));
+      const linkedScenes = scenes.filter(s => s.locked && s.chapterIds.includes(idx));
+      let fullPrompt = stylePrefix ? `${stylePrefix}, ${p.prompt}` : p.prompt;
+      if (linkedChars.length) fullPrompt += '. Characters: ' + linkedChars.map(c => c.desc).join('; ');
+      if (linkedScenes.length) fullPrompt += '. Scene: ' + linkedScenes.map(s => s.desc).join('; ');
+      fullPrompt += '. High quality, medical science education comic panel.';
+
+      // Use locked char's ref image as style reference if available
+      const refImg = linkedChars.find(c => c.refImg)?.refImg || null;
+
+      const imgDataUrl = await callImageAPI(fullPrompt, refImg);
+      ep().panels[idx].img = imgDataUrl;
+      ep().panels[idx].status = 'done';
+      if (currentStep === 1) { renderPanelGrid(); } else { renderCenter(); }
+      renderChapterNav(); renderRightPanel();
+      const t = document.getElementById('leftStep1Title');
+      if (t) { const pn=ep().panels; t.textContent=`共 ${pn.length} 格，已生图 ${pn.filter(p=>p.img).length}`; }
+      showToast(`✅ 第 ${idx + 1} 格生成完成！`);
+    } catch (e) {
+      ep().panels[idx].status = 'error';
+      if (btn) btn.disabled = false;
+      renderChapterNav(); renderCenter(); renderRightPanel();
+      showToast(`❌ 第 ${idx + 1} 格生图失败: ${e.message}`);
+      addLog(e.message, 'error');
+    }
+  } else {
+    // ── Mock 模式 ──
+    setTimeout(() => {
+      ep().panels[idx].img = createMockPanel(idx);
+      ep().panels[idx].status = 'done';
+      if (btn) btn.disabled = false;
+      if (currentStep === 1) { renderPanelGrid(); } else { renderCenter(); }
+      renderChapterNav(); renderRightPanel();
+      const t2 = document.getElementById('leftStep1Title');
+      if (t2) { const pn=ep().panels; t2.textContent=`共 ${pn.length} 格，已生图 ${pn.filter(p=>p.img).length}`; }
+      showToast(`✅ 第 ${idx + 1} 格已生成（演示）— 填入图像 API Key 生成真实漫画`);
+    }, 1200 + Math.random() * 800);
+  }
+}
+
+async function aiGenerateAllPanels() {
+  const panels = ep().panels;
+  const emptyPanels = panels.filter(p => !p.img && p.prompt.trim());
+  if (emptyPanels.length === 0) { showToast('⚠️ 所有分格已生成或无 Prompt'); return; }
+
+  showToast(`⚡ 开始批量生成 ${emptyPanels.length} 格漫画...`);
+  panels.forEach((p, i) => {
+    if (!p.img && p.prompt.trim()) {
+      setTimeout(() => generatePanel(i), i * 400);
+    }
+  });
+}
+
+// ===== PANEL MANAGEMENT =====
+function selectChapter(i) {
+  currentChapterIdx = i;
+  renderChapterNav();
+  renderCenter();
+}
+
+function prevChapter() { if (currentChapterIdx > 0) selectChapter(currentChapterIdx - 1); }
+function nextChapter() { if (currentChapterIdx < ep().panels.length - 1) selectChapter(currentChapterIdx + 1); }
+
+function addPanel() {
+  ep().panels.push({ id: ep().panels.length, title: '', prompt: '', dialogue: '', img: null, status: 'empty' });
+  currentChapterIdx = ep().panels.length - 1;
+  renderChapterNav(); renderCenter(); renderRightPanel();
+  showToast('已添加新分格');
+}
+
+function removePanel(idx) {
+  if (ep().panels.length <= 1) return;
+  ep().panels.splice(idx, 1);
+  knowledgeBase = knowledgeBase.filter(k => k.panelIdx !== idx).map(k => ({ ...k, panelIdx: k.panelIdx > idx ? k.panelIdx - 1 : k.panelIdx }));
+  if (currentChapterIdx >= ep().panels.length) currentChapterIdx = ep().panels.length - 1;
+  renderChapterNav(); renderCenter(); renderRightPanel();
+}
+
+function setLayout(layout) {
+  currentLayout = layout;
+  document.querySelectorAll('.layout-chip').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  renderCenter();
+}
+
+// ===== KNOWLEDGE BASE =====
+function openKnowledgeModal(panelIdx) {
+  editingKbPanelIdx = panelIdx;
+  document.getElementById('kbTitle').value = '';
+  document.getElementById('kbContent').value = '';
+  document.getElementById('kbCategory').value = 'mechanism';
+  document.getElementById('knowledgeModal').classList.add('show');
+}
+
+function saveKnowledge() {
+  const title = document.getElementById('kbTitle').value.trim();
+  const content = document.getElementById('kbContent').value.trim();
+  if (!title) { showToast('⚠️ 请输入知识点标题'); return; }
+  if (!content) { showToast('⚠️ 请输入科普内容'); return; }
+  const category = document.getElementById('kbCategory').value;
+  knowledgeBase.push({ panelIdx: editingKbPanelIdx, title, content, category });
+  closeModal('knowledgeModal');
+  renderCenter(); renderRightPanel();
+  showToast(`✅ 知识点「${title}」已标注`);
+}
+
+function removeKnowledge(idx) {
+  knowledgeBase.splice(idx, 1);
+  renderCenter(); renderRightPanel();
+  showToast('已移除知识点标注');
+}
+
+// ===== AI GENERATE CHARACTERS / SCENES FROM SCRIPT =====
+async function aiGenerateCharacters() {
+  const script = document.getElementById('scriptText')?.value.trim();
+  if (!script) { showToast('⚠️ 请先填写或生成剧本'); return; }
+  const btn = document.getElementById('aiGenCharsBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '生成中...'; }
+  try {
+    const stylePrefix = getStylePrefix();
+    const styleNote = stylePrefix ? `当前画面风格：${stylePrefix.slice(0, 80)}...，desc 字段的外观描述必须符合此风格。` : '';
+    const result = await callLLM(
+      `你是医学科普漫画角色设计师。根据剧本内容，提取并设计所有出场角色。
+${styleNote}
+输出严格 JSON，数组中每项字段：name(角色名), type(doctor/patient/organ/molecule/narrator/other), desc(英文外观描述，用于AI生图，需符合当前风格), role(角色在故事中的医学职能或背景)。
+只输出 JSON 数组，不要任何解释或 markdown。`,
+      `剧本内容：\n${script}`
+    );
+    const list = safeParseJSON(result);
+    if (!Array.isArray(list) || list.length === 0) throw new Error('未解析到角色');
+    let added = 0;
+    list.forEach((c, i) => {
+      if (!c.name) return;
+      characters.push({ id: Date.now() + i, name: c.name, type: c.type || 'other', desc: c.desc || '', role: c.role || '', emoji: getTypeEmoji(c.type), locked: false, refImg: null, chapterIds: [] });
+      added++;
+    });
+    renderAssets();
+    showToast(`✅ 已生成 ${added} 个角色`);
+  } catch (e) {
+    showToast('❌ 角色生成失败: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI生成'; }
+  }
+}
+
+async function aiGenerateScenes() {
+  const script = document.getElementById('scriptText')?.value.trim();
+  if (!script) { showToast('⚠️ 请先填写或生成剧本'); return; }
+  const btn = document.getElementById('aiGenScenesBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '生成中...'; }
+  try {
+    const stylePrefix = getStylePrefix();
+    const styleNote2 = stylePrefix ? `当前画面风格：${stylePrefix.slice(0, 80)}...，desc 字段的场景描述必须符合此风格。` : '';
+    const result = await callLLM(
+      `你是医学科普漫画场景设计师。根据剧本内容，提取所有出现的场景/背景。
+${styleNote2}
+输出严格 JSON，数组中每项字段：name(场景名), type(hospital/body_inside/organ/lab/everyday/other), desc(英文场景视觉描述，用于AI生图，需符合当前风格)。
+只输出 JSON 数组，不要任何解释或 markdown。`,
+      `剧本内容：\n${script}`
+    );
+    const list = safeParseJSON(result);
+    if (!Array.isArray(list) || list.length === 0) throw new Error('未解析到场景');
+    let added = 0;
+    list.forEach((s, i) => {
+      if (!s.name) return;
+      scenes.push({ id: Date.now() + 100 + i, name: s.name, type: s.type || 'other', desc: s.desc || '', locked: false, refImg: null, chapterIds: [] });
+      added++;
+    });
+    renderAssets();
+    showToast(`✅ 已生成 ${added} 个场景`);
+  } catch (e) {
+    showToast('❌ 场景生成失败: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI生成'; }
+  }
+}
+
+// ===== CHARACTER MANAGEMENT =====
+function getTypeEmoji(type) {
+  const map = { doctor: '👨‍⚕️', patient: '🤒', organ: '🫀', molecule: '⚗️', narrator: '📢', other: '👤' };
+  return map[type] || '👤';
+}
+
+async function generateCharacterImage() {
+  const desc = document.getElementById('cmDesc').value.trim();
+  const name = document.getElementById('cmName').value.trim();
+  if (!desc) { showToast('⚠️ 请先填写外貌描述 Prompt'); return; }
+
+  const btn = document.getElementById('cmGenImgBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '生成中...'; }
+
+  try {
+    const stylePrefix = getStylePrefix();
+    const fullPrompt = `Character portrait, white or transparent background, full body or bust shot, ${stylePrefix ? stylePrefix + ', ' : ''}${desc}${name ? ', character named ' + name : ''}, medical science educational illustration`;
+
+    const imgDataUrl = await callImageAPI(fullPrompt);
+    if (!imgDataUrl) { showToast('❌ 未配置图像 API Key，请先在 ⚙️ 设置中填写'); return; }
+
+    document.getElementById('cmPreview').src = imgDataUrl;
+    document.getElementById('cmPreview').style.display = 'block';
+    document.getElementById('cmPlaceholder').style.display = 'none';
+    showToast('✅ 角色形象生成完成');
+  } catch (e) {
+    showToast('❌ 生成失败：' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI生成形象'; }
+  }
+}
+
+function addCharacter() {
+  editingCharId = null;
+  document.getElementById('charModalTitle').textContent = '新增角色';
+  ['cmName','cmDesc','cmRole'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('cmType').value = 'doctor';
+  document.getElementById('cmPreview').style.display = 'none';
+  document.getElementById('cmPlaceholder').style.display = 'block';
+  renderModalChapters('cmChapters', []);
+  document.getElementById('charModal').classList.add('show');
+}
+
+function editCharacter(id) {
+  const c = characters.find(x => x.id === id);
+  if (!c) return;
+  editingCharId = id;
+  document.getElementById('charModalTitle').textContent = '编辑角色';
+  document.getElementById('cmName').value = c.name;
+  document.getElementById('cmDesc').value = c.desc || '';
+  document.getElementById('cmRole').value = c.role || '';
+  document.getElementById('cmType').value = c.type || 'other';
+  const prev = document.getElementById('cmPreview');
+  if (c.refImg) { prev.src = c.refImg; prev.style.display = 'block'; document.getElementById('cmPlaceholder').style.display = 'none'; }
+  else { prev.style.display = 'none'; document.getElementById('cmPlaceholder').style.display = 'block'; }
+  renderModalChapters('cmChapters', c.chapterIds || []);
+  document.getElementById('charModal').classList.add('show');
+}
+
+function saveCharacter() {
+  const name = document.getElementById('cmName').value.trim();
+  const desc = document.getElementById('cmDesc').value.trim();
+  if (!name) { showToast('⚠️ 请输入角色名称'); return; }
+  if (!desc) { showToast('⚠️ 请输入形象描述'); return; }
+  const type = document.getElementById('cmType').value;
+  const role = document.getElementById('cmRole').value.trim();
+  const chapterIds = [...document.querySelectorAll('#cmChapters input:checked')].map(x => parseInt(x.value));
+  const refImg = document.getElementById('cmPreview').style.display !== 'none' ? document.getElementById('cmPreview').src : null;
+
+  if (editingCharId) {
+    const c = characters.find(x => x.id === editingCharId);
+    Object.assign(c, { name, desc, type, role, chapterIds, emoji: getTypeEmoji(type) });
+    if (refImg) c.refImg = refImg;
+  } else {
+    characters.push({ id: Date.now(), name, desc, type, role, emoji: getTypeEmoji(type), locked: false, refImg, chapterIds });
+  }
+  closeModal('charModal');
+  renderAssetsLeft(); renderCenter();
+  showToast(`✅ 角色「${name}」已保存`);
+}
+
+// ===== SCENE MANAGEMENT =====
+function addScene() {
+  editingSceneId = null;
+  document.getElementById('sceneModalTitle').textContent = '新增场景';
+  ['smName','smDesc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('smType').value = 'hospital';
+  document.getElementById('smPreview').style.display = 'none';
+  document.getElementById('smPlaceholder').style.display = 'block';
+  renderModalChapters('smChapters', []);
+  document.getElementById('sceneModal').classList.add('show');
+}
+
+function editScene(id) {
+  const s = scenes.find(x => x.id === id);
+  if (!s) return;
+  editingSceneId = id;
+  document.getElementById('sceneModalTitle').textContent = '编辑场景';
+  document.getElementById('smName').value = s.name;
+  document.getElementById('smDesc').value = s.desc || '';
+  document.getElementById('smType').value = s.type || 'hospital';
+  const prev = document.getElementById('smPreview');
+  if (s.refImg) { prev.src = s.refImg; prev.style.display = 'block'; document.getElementById('smPlaceholder').style.display = 'none'; }
+  else { prev.style.display = 'none'; document.getElementById('smPlaceholder').style.display = 'block'; }
+  renderModalChapters('smChapters', s.chapterIds || []);
+  document.getElementById('sceneModal').classList.add('show');
+}
+
+function saveScene() {
+  const name = document.getElementById('smName').value.trim();
+  const desc = document.getElementById('smDesc').value.trim();
+  if (!name) { showToast('⚠️ 请输入场景名称'); return; }
+  if (!desc) { showToast('⚠️ 请输入场景描述'); return; }
+  const type = document.getElementById('smType').value;
+  const chapterIds = [...document.querySelectorAll('#smChapters input:checked')].map(x => parseInt(x.value));
+  const refImg = document.getElementById('smPreview').style.display !== 'none' ? document.getElementById('smPreview').src : null;
+
+  if (editingSceneId) {
+    const s = scenes.find(x => x.id === editingSceneId);
+    Object.assign(s, { name, desc, type, chapterIds });
+    if (refImg) s.refImg = refImg;
+  } else {
+    scenes.push({ id: Date.now(), name, desc, type, locked: false, refImg, chapterIds });
+  }
+  closeModal('sceneModal');
+  renderAssetsLeft(); renderCenter();
+  showToast(`✅ 场景「${name}」已保存`);
+}
+
+function renderModalChapters(containerId, selectedIds) {
+  const panels = ep().panels;
+  document.getElementById(containerId).innerHTML = panels.map((p, i) => {
+    const checked = selectedIds.includes(i);
+    return `<label style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;background:${checked ? 'var(--accent-dim)' : 'var(--bg-0)'};border:1px solid ${checked ? 'var(--accent)' : 'var(--border)'};cursor:pointer;font-size:11px;transition:all .15s">
+      <input type="checkbox" value="${i}" ${checked ? 'checked' : ''} style="accent-color:var(--accent)" onchange="this.parentElement.style.background=this.checked?'var(--accent-dim)':'var(--bg-0)';this.parentElement.style.borderColor=this.checked?'var(--accent)':'var(--border)'">
+      第${i + 1}格
+    </label>`;
+  }).join('') || '<span style="font-size:11px;color:var(--text-3)">（请先解析分格）</span>';
+}
+
+function toggleLock(type, id) {
+  const arr = type === 'char' ? characters : scenes;
+  const item = arr.find(x => x.id === id);
+  if (item) {
+    item.locked = !item.locked;
+    renderAssets(); renderAssetsLeft(); renderCenter();
+    showToast(`${item.locked ? '🔒 已锁定' : '🔓 已解锁'}：${item.name}`);
+  }
+}
+
+// ===== RENDER ASSETS =====
+function renderAssetsLeft() {
+  const charEl = document.getElementById('charListLeft');
+  const sceneEl = document.getElementById('sceneListLeft');
+
+  if (charEl) {
+    charEl.innerHTML = characters.length === 0
+      ? '<div style="font-size:11px;color:var(--text-3);text-align:center;padding:20px">暂无角色</div>'
+      : characters.map(c => `<div class="asset-card ${c.locked ? 'locked' : ''}">
+          <div class="asset-top">
+            <div class="asset-avatar">${c.refImg ? `<img src="${c.refImg}" style="width:100%;height:100%;object-fit:cover">` : c.emoji}</div>
+            <div class="asset-meta">
+              <div class="asset-name">${c.name} ${c.locked ? '🔒' : ''}</div>
+              <div class="asset-role">${c.type} · ${c.chapterIds ? c.chapterIds.length : 0} 格</div>
+            </div>
+            <button class="btn btn-sm btn-ghost" onclick="editCharacter(${c.id})">✏️</button>
+          </div>
+          <div class="asset-desc">${c.desc}</div>
+        </div>`).join('');
+  }
+
+  if (sceneEl) {
+    sceneEl.innerHTML = scenes.length === 0
+      ? '<div style="font-size:11px;color:var(--text-3);text-align:center;padding:20px">暂无场景</div>'
+      : scenes.map(s => `<div class="asset-card ${s.locked ? 'locked' : ''}">
+          <div class="asset-top">
+            <div class="asset-avatar">${s.refImg ? `<img src="${s.refImg}" style="width:100%;height:100%;object-fit:cover">` : '🏙️'}</div>
+            <div class="asset-meta">
+              <div class="asset-name">${s.name} ${s.locked ? '🔒' : ''}</div>
+              <div class="asset-role">${s.type}</div>
+            </div>
+            <button class="btn btn-sm btn-ghost" onclick="editScene(${s.id})">✏️</button>
+          </div>
+          <div class="asset-desc">${s.desc}</div>
+        </div>`).join('');
+  }
+}
+
+function renderAssets() {
+  // For confirmation view
+  const charConf = document.getElementById('charListConfirmation');
+  const sceneConf = document.getElementById('sceneListConfirmation');
+
+  if (charConf) {
+    charConf.innerHTML = characters.length === 0
+      ? '<div style="font-size:12px;color:var(--text-3);padding:20px;text-align:center;grid-column:1/-1">暂无角色，请先解析剧本</div>'
+      : characters.map(c => `<div class="large-asset-card ${c.locked ? 'locked' : ''}">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:52px;height:52px;border-radius:8px;background:var(--bg-3);display:grid;place-items:center;font-size:24px;overflow:hidden;flex-shrink:0">
+              ${c.refImg ? `<img src="${c.refImg}" style="width:100%;height:100%;object-fit:cover">` : c.emoji}
+            </div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:700;font-size:14px;margin-bottom:2px">${c.name}</div>
+              <div style="font-size:11px;color:var(--text-3)">${c.type}</div>
+              <div style="font-size:11px;color:var(--text-2);margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${c.desc}</div>
+            </div>
+          </div>
+          <button class="btn btn-sm ${c.locked ? 'btn-accent' : 'btn-ghost'}" style="width:100%;margin-top:10px" onclick="toggleLock('char',${c.id})">
+            ${c.locked ? '🔒 已锁定形象一致性' : '🔓 点击锁定形象'}
+          </button>
+        </div>`).join('');
+  }
+
+  if (sceneConf) {
+    sceneConf.innerHTML = scenes.length === 0
+      ? '<div style="font-size:12px;color:var(--text-3);padding:20px;text-align:center;grid-column:1/-1">暂无场景</div>'
+      : scenes.map(s => `<div class="large-asset-card ${s.locked ? 'locked' : ''}">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:52px;height:52px;border-radius:8px;background:var(--bg-3);display:grid;place-items:center;font-size:24px;overflow:hidden;flex-shrink:0">
+              ${s.refImg ? `<img src="${s.refImg}" style="width:100%;height:100%;object-fit:cover">` : '🏙️'}
+            </div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:700;font-size:14px;margin-bottom:2px">${s.name}</div>
+              <div style="font-size:11px;color:var(--text-3)">${s.type}</div>
+              <div style="font-size:11px;color:var(--text-2);margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${s.desc}</div>
+            </div>
+          </div>
+          <button class="btn btn-sm ${s.locked ? 'btn-accent' : 'btn-ghost'}" style="width:100%;margin-top:10px" onclick="toggleLock('scene',${s.id})">
+            ${s.locked ? '🔒 已锁定场景一致性' : '🔓 点击锁定场景'}
+          </button>
+        </div>`).join('');
+  }
+}
+
+function confirmAssetsAndContinue() {
+  const lockedC = characters.filter(c => c.locked).length;
+  const lockedS = scenes.filter(s => s.locked).length;
+  if (lockedC === 0 && lockedS === 0) {
+    if (!confirm('⚠️ 还未锁定任何角色或场景。锁定可以保持画面一致性，确定继续吗？')) return;
+  }
+  setStep(1);
+  showToast('✅ 资产已确认，开始制作分格');
+}
+
+// ===== STEP & TAB CONTROL =====
+function setStep(stepIdx) {
+  currentStep = stepIdx;
+  // Update step dots (only 3 now)
+  document.querySelectorAll('.step-item').forEach((el, idx) => {
+    el.classList.remove('active', 'completed');
+    if (idx === stepIdx) el.classList.add('active');
+    if (idx < stepIdx) el.classList.add('completed');
+  });
+
+  // Left panel
+  document.getElementById('leftStep0').style.display = stepIdx === 0 ? 'flex' : 'none';
+  document.getElementById('leftStep1').style.display = stepIdx === 1 ? 'flex' : 'none';
+  document.getElementById('leftStep2').style.display = stepIdx === 2 ? 'flex' : 'none';
+
+  if (stepIdx === 1) {
+    const panels = ep().panels;
+    const done = panels.filter(p => p.img).length;
+    const el = document.getElementById('leftStep1Title');
+    if (el) el.textContent = `共 ${panels.length} 格，已生图 ${done}`;
+  }
+  if (stepIdx === 2) renderExportStats();
+
+  renderCenter();
+}
+
+function switchLeftTab(tab) {
+  document.querySelectorAll('.left-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.left-tab-content').forEach(c => c.classList.remove('active'));
+  const idx = tab === 'script' ? 0 : 1;
+  document.querySelectorAll('.left-tab')[idx].classList.add('active');
+  document.getElementById(`leftTab-${tab}`).classList.add('active');
+  if (tab === 'assets') renderAssetsLeft();
+}
+
+function switchRightTab(tab) {
+  document.querySelectorAll('.right-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.right-panel-page').forEach(p => p.classList.remove('active'));
+  const idx = tab === 'gallery' ? 0 : 1;
+  document.querySelectorAll('.right-tab')[idx].classList.add('active');
+  document.getElementById(`rightTab-${tab}`).classList.add('active');
+}
+
+// ===== EPISODE MANAGEMENT =====
+function openEpisodeManager() {
+  const el = document.getElementById('episodeList');
+  el.innerHTML = episodes.map((ep, i) => `<div class="episode-card ${i === currentEpisodeIdx ? 'active' : ''}" onclick="switchEpisode(${i})">
+    <div class="ep-num">第${i + 1}集</div>
+    <div class="ep-info">
+      <div class="ep-title">${ep.title || '未命名'}</div>
+      <div class="ep-sub">${ep.panels.length} 格 · ${ep.panels.filter(p => p.img).length} 已生成</div>
+    </div>
+    ${episodes.length > 1 ? `<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();removeEpisode(${i})">🗑</button>` : ''}
+  </div>`).join('');
+  document.getElementById('episodeModal').classList.add('show');
+}
+
+function switchEpisode(idx) {
+  currentEpisodeIdx = idx;
+  currentChapterIdx = 0;
+  document.getElementById('currentEpisodeLabel').textContent = `第${idx + 1}集 · ${episodes[idx].title || '未命名'}`;
+  document.getElementById('episodeTitle').value = episodes[idx].topic || '';
+  document.getElementById('scriptText').value = episodes[idx].script || '';
+  document.getElementById('knowledgePoints').value = episodes[idx].knowledgePoints || '';
+  closeModal('episodeModal');
+  renderChapterNav(); renderCenter(); renderRightPanel();
+  showToast(`已切换到第 ${idx + 1} 集`);
+}
+
+function addEpisode() {
+  const newEp = { id: episodes.length + 1, title: `第${episodes.length + 1}集`, topic: '', panels: [], script: '', knowledgePoints: '' };
+  episodes.push(newEp);
+  switchEpisode(episodes.length - 1);
+  closeModal('episodeModal');
+  showToast(`✅ 已新建第 ${episodes.length} 集`);
+}
+
+function removeEpisode(idx) {
+  if (episodes.length <= 1) { showToast('⚠️ 至少保留一集'); return; }
+  episodes.splice(idx, 1);
+  if (currentEpisodeIdx >= episodes.length) currentEpisodeIdx = episodes.length - 1;
+  switchEpisode(currentEpisodeIdx);
+  openEpisodeManager();
+}
+
+// ===== SETTINGS =====
+function onVideoTypeChange() {
+  const t = document.getElementById('videoApiType').value;
+  const isVolc = t === 'volcengine';
+  document.getElementById('volcVideoGroup').style.display = isVolc ? '' : 'none';
+  document.getElementById('genericVideoGroup').style.display = isVolc ? 'none' : '';
+  document.getElementById('genericEndpointGroup').style.display = isVolc ? 'none' : '';
+}
+
+function openSettings() {
+  document.getElementById('apiKeyLLM').value = localStorage.getItem('mc_llm_key') || '';
+  document.getElementById('apiEndpointLLM').value = localStorage.getItem('mc_llm_url') || 'https://api.bltcy.ai/v1/chat/completions';
+  document.getElementById('apiModelLLM').value = localStorage.getItem('mc_llm_model') || 'claude-sonnet-4-6';
+  document.getElementById('apiKeyImg').value = localStorage.getItem('mc_img_key') || '';
+  document.getElementById('apiBaseImg').value = localStorage.getItem('mc_img_baseurl') || 'https://api.bltcy.ai';
+  document.getElementById('apiModelImg').value = localStorage.getItem('mc_img_model') || 'gemini-3.1-flash-image-preview';
+  document.getElementById('apiImgRatio').value = localStorage.getItem('mc_img_ratio') || '3:4';
+  document.getElementById('apiKeyVideo').value = localStorage.getItem('mc_video_key') || '';
+  document.getElementById('apiEndpointVideo').value = localStorage.getItem('mc_video_url') || '';
+  document.getElementById('videoApiType').value = localStorage.getItem('mc_video_type') || 'volcengine';
+  document.getElementById('apiKeyVolc').value = localStorage.getItem('mc_video_key_volc') || '';
+  document.getElementById('apiServerUrl').value = localStorage.getItem('mc_server_url') || '';
+  document.getElementById('comicStyle').value = localStorage.getItem('mc_style') || 'cartoon_medical';
+  onVideoTypeChange();
+  document.getElementById('settingsModal').classList.add('show');
+}
+
+function saveSettings() {
+  localStorage.setItem('mc_llm_key', document.getElementById('apiKeyLLM').value);
+  localStorage.setItem('mc_llm_url', document.getElementById('apiEndpointLLM').value);
+  localStorage.setItem('mc_llm_model', document.getElementById('apiModelLLM').value);
+  localStorage.setItem('mc_img_key', document.getElementById('apiKeyImg').value);
+  localStorage.setItem('mc_img_baseurl', document.getElementById('apiBaseImg').value);
+  localStorage.setItem('mc_img_model', document.getElementById('apiModelImg').value);
+  localStorage.setItem('mc_img_ratio', document.getElementById('apiImgRatio').value);
+  localStorage.setItem('mc_video_key', document.getElementById('apiKeyVideo').value);
+  localStorage.setItem('mc_video_url', document.getElementById('apiEndpointVideo').value);
+  localStorage.setItem('mc_video_type', document.getElementById('videoApiType').value);
+  localStorage.setItem('mc_video_key_volc', document.getElementById('apiKeyVolc').value);
+  localStorage.setItem('mc_server_url', document.getElementById('apiServerUrl').value);
+  localStorage.setItem('mc_style', document.getElementById('comicStyle').value);
+  closeModal('settingsModal');
+  showToast('✅ 配置已保存');
+}
+
+// ===== DOWNLOAD =====
+function downloadAllImages() {
+  let count = 0;
+  ep().panels.forEach((p, i) => {
+    if (p.img) {
+      setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = p.img;
+        a.download = `第${currentEpisodeIdx + 1}集_第${i + 1}格_${p.title || ''}.png`;
+        a.click();
+      }, count * 300);
+      count++;
+    }
+  });
+  if (count === 0) { showToast('⚠️ 暂无已生成的分格图'); return; }
+  showToast(`📥 正在下载 ${count} 张分格图...`);
+}
+
+function downloadAllVideos() {
+  const panels = ep().panels;
+  const done = panels.filter(p => p.videoStatus === 'done' && p.videoUrl && p.videoUrl !== '__mock__');
+  if (done.length === 0) { showToast('⚠️ 暂无可下载的真实视频（演示模式无法下载）'); return; }
+  done.forEach((p, i) => {
+    setTimeout(() => {
+      const a = document.createElement('a');
+      a.href = p.videoUrl;
+      a.download = `${episodes[currentEpisodeIdx].title || '医学科普'}_${p.title || '格'+(i+1)}.mp4`;
+      a.click();
+    }, i * 500);
+  });
+  showToast(`📥 正在下载 ${done.length} 个视频...`);
+}
+
+// ===== PROJECT PERSISTENCE =====
+function saveProject() {
+  const data = {
+    episodes, characters, scenes, knowledgeBase,
+    currentEpisodeIdx, currentLayout,
+    timestamp: Date.now()
+  };
+  localStorage.setItem('mc_project_v1', JSON.stringify(data));
+  showToast('💾 项目已保存');
+}
+
+function loadProject() {
+  const json = localStorage.getItem('mc_project_v1');
+  if (!json) { showToast('⚠️ 本地没有存档'); return; }
+  try {
+    const data = JSON.parse(json);
+    episodes = data.episodes || episodes;
+    characters = data.characters || [];
+    scenes = data.scenes || [];
+    knowledgeBase = data.knowledgeBase || [];
+    currentEpisodeIdx = data.currentEpisodeIdx || 0;
+    currentLayout = data.currentLayout || 'strip';
+    currentChapterIdx = 0;
+
+    // Restore UI
+    const ep0 = episodes[currentEpisodeIdx];
+    document.getElementById('episodeTitle').value = ep0.topic || '';
+    document.getElementById('scriptText').value = ep0.script || '';
+    document.getElementById('knowledgePoints').value = ep0.knowledgePoints || '';
+    document.getElementById('currentEpisodeLabel').textContent = `第${currentEpisodeIdx + 1}集 · ${ep0.title || ''}`;
+
+    if (ep().panels.length > 0) setStep(1); else setStep(0);
+    renderChapterNav(); renderRightPanel(); renderAssetsLeft();
+    showToast('📂 项目已读取');
+    addLog('Project loaded.', 'success');
+  } catch (e) {
+    showToast('❌ 读取失败: ' + e.message);
+  }
+}
+
+// ===== SCRIPT CHAR COUNT =====
+document.getElementById('scriptText').addEventListener('input', function() {
+  const sc = document.getElementById('scriptCharCount');
+  if (sc) sc.textContent = this.value.length + ' 字';
+  ep().script = this.value;
+});
+document.getElementById('episodeTitle').addEventListener('input', function() {
+  ep().topic = this.value;
+  episodes[currentEpisodeIdx].title = this.value || `第${currentEpisodeIdx + 1}集`;
+  document.getElementById('currentEpisodeLabel').textContent = `第${currentEpisodeIdx + 1}集 · ${this.value}`;
+});
+document.getElementById('knowledgePoints').addEventListener('input', function() {
+  ep().knowledgePoints = this.value;
+});
+
+// ===== INIT =====
+renderLibrary();
+renderTopicChips();
+renderChapterNav();
+setStep(0);
+renderRightPanel();
+renderAssetsLeft();
+updateStyleBadge();
+
+// Auto-load, then show style modal if no style selected
+setTimeout(() => {
+  if (localStorage.getItem('mc_project_v1')) {
+    const lastTime = JSON.parse(localStorage.getItem('mc_project_v1')).timestamp;
+    addLog(`Found auto-save from ${new Date(lastTime).toLocaleString()}`);
+    loadProject();
+    if (ep().panels.length > 0) setStep(1);
+  }
+  if (!localStorage.getItem('mc_style')) {
+    openStyleModal();
+  }
+}, 300);
+
+// Auto-save every 30s
+setInterval(() => {
+  if (ep().panels.length > 0 || document.getElementById('scriptText').value.length > 10) {
+    saveProject();
+  }
+}, 30000);
+
+// ===== VIDEO GENERATION =====
+
+// ── API ADAPTER (swap this function when you have a real key) ──
+async function callVideoAPI(prompt, refImageDataUrl, duration = 5) {
+  const key = localStorage.getItem('mc_video_key') || '';
+  const endpoint = localStorage.getItem('mc_video_url') || '';
+  const apiType = localStorage.getItem('mc_video_type') || 'kling';
+
+  const volcKey = localStorage.getItem('mc_video_key_volc') || '';
+
+  if (apiType !== 'volcengine' && (!key || !endpoint)) {
+    // MOCK MODE — returns null, caller uses placeholder
+    await new Promise(r => setTimeout(r, 1500 + Math.random() * 1000));
+    return { success: true, videoUrl: null, mock: true };
+  }
+  if (apiType === 'volcengine' && !volcKey) {
+    // MOCK MODE for Volcengine too
+    await new Promise(r => setTimeout(r, 1500 + Math.random() * 1000));
+    return { success: true, videoUrl: null, mock: true };
+  }
+
+  // ── REAL API CALLS ──
+  if (apiType === 'volcengine') {
+    // Doubao-Seedance-1.5-pro image-to-video (or text-to-video if no image)
+    const content = [{ type: 'text', text: `${prompt} --duration ${duration} --camerafixed false` }];
+
+    // If we have a ref image, upload it to get a public URL
+    if (refImageDataUrl && refImageDataUrl.startsWith('data:')) {
+      const serverUrl = (localStorage.getItem('mc_server_url') || '').replace(/\/$/, '');
+      if (serverUrl) {
+        try {
+          const upRes = await fetch('/api/upload-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content: refImageDataUrl })
+          });
+          const upData = await upRes.json();
+          if (upData.success) {
+            content.push({ type: 'image_url', image_url: { url: `${serverUrl}${upData.relativePath}` } });
+          }
+        } catch (e) { /* skip image, do text-to-video */ }
+      }
+      // If no serverUrl configured, skip image (Volcengine can't access localhost)
+    } else if (refImageDataUrl && refImageDataUrl.startsWith('http')) {
+      content.push({ type: 'image_url', image_url: { url: refImageDataUrl } });
+    }
+
+    const res = await fetch('https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${volcKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'doubao-seedance-1-5-pro-251215', content })
+    });
+    if (!res.ok) throw new Error(`Volcengine API ${res.status}: ${await res.text()}`);
+    const data = await res.json();
+    const taskId = data?.id;
+    if (!taskId) throw new Error('Volcengine: no task id returned');
+    return await pollVolcengineTask(taskId, volcKey);
+
+  } else if (apiType === 'kling') {
+    // Kling AI image-to-video
+    // Docs: https://klingai.com/docs
+    const body = {
+      model: 'kling-v1',
+      image: refImageDataUrl,          // base64 or URL
+      prompt: prompt,
+      duration: String(duration),
+      mode: 'std'
+    };
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(`Kling API ${res.status}: ${await res.text()}`);
+    const data = await res.json();
+    // Kling returns a task_id; poll for result
+    const taskId = data?.data?.task_id;
+    if (!taskId) throw new Error('Kling: no task_id returned');
+    return await pollKlingTask(taskId, key, endpoint.replace('/image2video', '/query'));
+
+  } else if (apiType === 'runway') {
+    // Runway Gen-3 Alpha image-to-video
+    // Docs: https://docs.dev.runwayml.com
+    const res = await fetch('https://api.dev.runwayml.com/v1/image_to_video', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json', 'X-Runway-Version': '2024-11-06' },
+      body: JSON.stringify({ model: 'gen3a_turbo', promptImage: refImageDataUrl, promptText: prompt, duration, ratio: '1280:720' })
+    });
+    if (!res.ok) throw new Error(`Runway API ${res.status}`);
+    const data = await res.json();
+    return await pollRunwayTask(data.id, key);
+
+  } else if (apiType === 'hailuo') {
+    // Hailuo (MiniMax) video-01
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'video-01', prompt, first_frame_image: refImageDataUrl })
+    });
+    if (!res.ok) throw new Error(`Hailuo API ${res.status}`);
+    const data = await res.json();
+    return await pollHailuoTask(data.task_id, key, endpoint);
+
+  } else {
+    // Custom endpoint — POST { prompt, image, duration } expect { url } back
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, image: refImageDataUrl, duration })
+    });
+    if (!res.ok) throw new Error(`Video API ${res.status}`);
+    const data = await res.json();
+    return { success: true, videoUrl: data.url || data.video_url || data.result };
+  }
+}
+
+// ── Polling helpers ──
+async function pollKlingTask(taskId, key, queryUrl, maxTries = 30) {
+  for (let i = 0; i < maxTries; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    const res = await fetch(`${queryUrl}?task_id=${taskId}`, {
+      headers: { 'Authorization': `Bearer ${key}` }
+    });
+    const data = await res.json();
+    const status = data?.data?.task_status;
+    if (status === 'succeed') return { success: true, videoUrl: data?.data?.task_result?.videos?.[0]?.url };
+    if (status === 'failed') throw new Error('Kling task failed');
+  }
+  throw new Error('Kling polling timeout');
+}
+
+async function pollRunwayTask(taskId, key, maxTries = 30) {
+  for (let i = 0; i < maxTries; i++) {
+    await new Promise(r => setTimeout(r, 4000));
+    const res = await fetch(`https://api.dev.runwayml.com/v1/tasks/${taskId}`, {
+      headers: { 'Authorization': `Bearer ${key}`, 'X-Runway-Version': '2024-11-06' }
+    });
+    const data = await res.json();
+    if (data.status === 'SUCCEEDED') return { success: true, videoUrl: data.output?.[0] };
+    if (data.status === 'FAILED') throw new Error('Runway task failed');
+  }
+  throw new Error('Runway polling timeout');
+}
+
+async function pollHailuoTask(taskId, key, baseUrl, maxTries = 30) {
+  for (let i = 0; i < maxTries; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    const res = await fetch(`${baseUrl}/query?task_id=${taskId}`, {
+      headers: { 'Authorization': `Bearer ${key}` }
+    });
+    const data = await res.json();
+    if (data.status === 'Success') return { success: true, videoUrl: data.file_id };
+    if (data.status === 'Fail') throw new Error('Hailuo task failed');
+  }
+  throw new Error('Hailuo polling timeout');
+}
+
+async function pollVolcengineTask(taskId, key, maxTries = 60) {
+  for (let i = 0; i < maxTries; i++) {
+    await new Promise(r => setTimeout(r, 5000));
+    const res = await fetch(`https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks/${taskId}`, {
+      headers: { 'Authorization': `Bearer ${key}` }
+    });
+    const data = await res.json();
+    const status = data?.status;
+    if (status === 'succeeded') {
+      const videoUrl = data?.content?.[0]?.video_url || data?.content?.[0]?.url;
+      return { success: true, videoUrl };
+    }
+    if (status === 'failed') throw new Error(`Volcengine task failed: ${data?.error?.message || 'unknown'}`);
+    // status === 'running' | 'queued' — keep polling
+  }
+  throw new Error('Volcengine polling timeout');
+}
+
+// ── Per-panel video generation ──
+async function generatePanelVideo(idx) {
+  const panel = ep().panels[idx];
+  if (!panel) return;
+  if (!panel.img && !panel.prompt.trim()) { showToast('⚠️ 请先生成分格图或填写描述'); return; }
+
+  panel.videoStatus = 'generating';
+  renderVideoView();
+  renderVideoPanel();
+  showToast(`🎬 第 ${idx + 1} 格视频生成中...`);
+
+  const duration = parseInt(document.getElementById('videoDurationSelect')?.value || '5');
+
+  try {
+    const result = await callVideoAPI(
+      panel.prompt + ', medical science animation, cartoon style, smooth motion',
+      panel.img || null,
+      duration
+    );
+
+    if (result.mock) {
+      // Mock mode: create a gradient placeholder "video"
+      panel.videoUrl = '__mock__';
+      panel.videoDuration = duration;
+      panel.videoStatus = 'done';
+      showToast(`✅ 第 ${idx + 1} 格视频已生成（模拟）— 填入 API Key 后生成真实视频`);
+    } else {
+      panel.videoUrl = result.videoUrl;
+      panel.videoDuration = duration;
+      panel.videoStatus = 'done';
+      showToast(`✅ 第 ${idx + 1} 格视频生成完成！`);
+    }
+  } catch (e) {
+    panel.videoStatus = 'error';
+    showToast(`❌ 第 ${idx + 1} 格视频失败: ${e.message}`);
+    addLog(e.message, 'error');
+  }
+
+  renderVideoView();
+  renderVideoPanel();
+}
+
+// ── Batch ──
+async function generateAllVideos() {
+  const panels = ep().panels;
+  const toGen = panels.filter(p => p.videoStatus !== 'done');
+  if (toGen.length === 0) { showToast('✅ 所有格已有视频'); return; }
+
+  const btn = document.getElementById('genAllVidBtn');
+  if (btn) btn.disabled = true;
+
+  let done = 0;
+  showVideoProgress(0, toGen.length);
+  showToast(`🎬 开始生成 ${toGen.length} 个视频片段...`);
+
+  for (const panel of toGen) {
+    const idx = panels.indexOf(panel);
+    await generatePanelVideo(idx);
+    done++;
+    showVideoProgress(done, toGen.length);
+  }
+
+  hideVideoProgress();
+  if (btn) btn.disabled = false;
+  showToast(`✅ 全集 ${toGen.length} 个视频生成完成！`);
+}
+
+function updateVideoDurationHint() {
+  const sec = parseInt(document.getElementById('videoDurationSelect')?.value || '5');
+  const panelCount = ep().panels.length || 20;
+  const totalSec = sec * panelCount;
+  const hint = document.getElementById('videoDurationHint');
+  if (hint) hint.textContent = `≈ ${Math.round(totalSec)}秒 / ${(totalSec/60).toFixed(1)}分钟`;
+}
+
+function showVideoProgress(done, total) {
+  const bar = document.getElementById('videoProgressBar');
+  if (bar) bar.style.display = 'block';
+  const label = document.getElementById('videoPrgLabel');
+  const fill = document.getElementById('videoPrgFill');
+  if (label) label.textContent = `${done}/${total}`;
+  if (fill) fill.style.width = `${total > 0 ? Math.round(done / total * 100) : 0}%`;
+}
+
+function hideVideoProgress() {
+  const bar = document.getElementById('videoProgressBar');
+  if (bar) setTimeout(() => { bar.style.display = 'none'; }, 2000);
+}
+
+// ── Render video generation view ──
+function renderVideoView() {
+  const panels = ep().panels;
+  const scroll = document.getElementById('videoGenScroll');
+  if (!scroll) return;
+
+  if (panels.length === 0) {
+    scroll.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-3);gap:12px">
+      <span style="font-size:48px">🎬</span>
+      <span>请先完成分格制作</span>
+      <button class="btn btn-ghost" onclick="setStep(1)">← 返回制作</button>
+    </div>`;
+    return;
+  }
+
+  const videoType = localStorage.getItem('mc_video_type') || 'volcengine';
+  const isMockMode = videoType === 'volcengine'
+    ? !localStorage.getItem('mc_video_key_volc')
+    : !localStorage.getItem('mc_video_key');
+
+  let html = '';
+  if (isMockMode) {
+    html += `<div style="background:var(--orange-dim);border:1px solid var(--orange);border-radius:8px;padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:12px">
+      <span style="font-size:20px">⚠️</span>
+      <div>
+        <div style="font-weight:700;color:var(--orange)">当前为演示模式</div>
+        <div style="color:var(--text-2);margin-top:2px">填入视频 API Key 后可生成真实视频（16-24格 × 5秒 ≈ 1-2分钟）。点右上角 ⚙️ 设置。</div>
+      </div>
+      <button class="btn btn-sm btn-ghost" style="flex-shrink:0" onclick="openSettings()">⚙️ 去设置</button>
+    </div>`;
+  }
+
+  const doneCount = panels.filter(p => p.videoStatus === 'done').length;
+  html += `<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;font-size:12px;color:var(--text-3)">
+    <span>已完成 <b style="color:var(--text-1)">${doneCount}/${panels.length}</b> 个视频</span>
+    <div style="flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden">
+      <div style="height:100%;background:var(--blue);border-radius:2px;width:${panels.length > 0 ? Math.round(doneCount/panels.length*100) : 0}%;transition:width .4s"></div>
+    </div>
+    ${doneCount === panels.length && doneCount > 0 ? `<button class="btn btn-sm btn-accent" onclick="setStep(2)">全部完成，去导出 →</button>` : ''}
+  </div>`;
+
+  panels.forEach((p, i) => {
+    const status = p.videoStatus || 'empty';
+    const statusColor = status === 'done' ? 'var(--cyan)' : status === 'generating' ? 'var(--orange)' : status === 'error' ? 'var(--red)' : 'var(--bg-3)';
+    const statusLabel = status === 'done' ? '✅ 已生成' : status === 'generating' ? '⏳ 生成中' : status === 'error' ? '❌ 失败' : '等待生成';
+
+    html += `<div class="video-card">
+      <div class="vc-preview">
+        ${status === 'done'
+          ? (p.videoUrl === '__mock__'
+              ? `<img class="vc-thumb" src="${p.img || ''}" style="filter:brightness(.8)">
+                 <div class="play-btn" onclick="showToast('▶ 演示模式 — 填入 API Key 生成真实视频')">▶</div>
+                 <div class="vc-dur">${p.videoDuration || 5}s · 演示</div>`
+              : `<video src="${p.videoUrl}" loop muted playsinline style="width:100%;height:100%;object-fit:cover" id="vid-${i}"></video>
+                 <div class="play-btn" onclick="toggleVideo(${i})">▶</div>
+                 <div class="vc-dur">${p.videoDuration || 5}s</div>`)
+          : status === 'generating'
+            ? `<div class="generating-shimmer" style="width:100%;height:100%;background:var(--bg-3);display:grid;place-items:center">
+                 <span style="font-size:24px">⏳</span>
+               </div>`
+            : `${p.img ? `<img class="vc-thumb" src="${p.img}" style="opacity:.4">` : ''}
+               <span style="font-size:32px;z-index:1">${status === 'error' ? '❌' : '🎬'}</span>`}
+      </div>
+      <div class="vc-meta">
+        <div class="vc-status-dot" style="background:${statusColor}"></div>
+        <div class="vc-title">${p.title || '分格 ' + (i + 1)}</div>
+        <span style="font-size:9px;color:var(--text-3)">${statusLabel}</span>
+        ${status === 'done' && p.videoUrl && p.videoUrl !== '__mock__'
+          ? `<a href="${p.videoUrl}" download="第${i+1}格.mp4" class="btn btn-sm btn-ghost" style="font-size:9px;padding:2px 6px">📥</a>`
+          : ''}
+        <button class="btn btn-sm ${status === 'generating' ? 'btn-ghost' : 'btn-blue'}"
+          onclick="generatePanelVideo(${i})"
+          ${status === 'generating' ? 'disabled' : ''}
+          style="font-size:10px;padding:3px 8px">
+          ${status === 'done' ? '🔄' : status === 'generating' ? '⏳' : '⚡ 生成'}
+        </button>
+      </div>
+    </div>`;
+  });
+
+  scroll.innerHTML = html;
+}
+
+// ── Right panel video list ──
+function renderVideoPanel() {
+  const panels = ep().panels;
+  const el = document.getElementById('videoListPanel');
+  if (!el) return;
+
+  const done = panels.filter(p => p.videoStatus === 'done').length;
+  const badge = document.getElementById('videoCountBadge');
+  if (badge) badge.textContent = `${done}/${panels.length}`;
+
+  if (panels.length === 0) {
+    el.innerHTML = '<div style="font-size:10px;color:var(--text-3);text-align:center;padding:20px">暂无视频</div>';
+    return;
+  }
+
+  el.innerHTML = panels.map((p, i) => {
+    const status = p.videoStatus || 'empty';
+    const dotColor = status === 'done' ? 'var(--cyan)' : status === 'generating' ? 'var(--orange)' : status === 'error' ? 'var(--red)' : 'var(--bg-3)';
+    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+      <div style="width:40px;height:28px;background:var(--bg-3);border-radius:4px;overflow:hidden;flex-shrink:0;position:relative">
+        ${p.img ? `<img src="${p.img}" style="width:100%;height:100%;object-fit:cover;opacity:${status==='done'?1:.4}">` : ''}
+        ${status === 'done' ? '<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:10px">▶</div>' : ''}
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.title || '分格'+(i+1)}</div>
+        <div style="display:flex;align-items:center;gap:4px;margin-top:2px">
+          <span style="width:5px;height:5px;border-radius:50%;background:${dotColor};flex-shrink:0"></span>
+          <span style="font-size:9px;color:var(--text-3)">${status==='done'?`${p.videoDuration||5}s 已生成`:status==='generating'?'生成中…':status==='error'?'失败':'未生成'}</span>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-ghost" style="font-size:9px;padding:2px 6px" onclick="setStep(2);setTimeout(()=>document.getElementById('videoGenScroll').children[1]?.children[${i+1}]?.scrollIntoView(),200)">定位</button>
+    </div>`;
+  }).join('');
+}
+
+function toggleVideo(idx) {
+  const vid = document.getElementById(`vid-${idx}`);
+  if (!vid) return;
+  vid.paused ? vid.play() : vid.pause();
+}
+
+// ===== GLOBAL LIBRARY =====
+// Stored separately in localStorage, persists across projects/sessions
+let globalLibrary = JSON.parse(localStorage.getItem('mc_global_library_v1') || '[]');
+
+function saveLibraryToDisk() {
+  localStorage.setItem('mc_global_library_v1', JSON.stringify(globalLibrary));
+}
+
+function renderLibrary() {
+  const chars = globalLibrary.filter(x => x.category === 'char');
+  const scenes = globalLibrary.filter(x => x.category === 'scene');
+
+  const charGrid = document.getElementById('libCharGrid');
+  const sceneGrid = document.getElementById('libSceneGrid');
+
+  if (charGrid) {
+    charGrid.innerHTML = chars.length === 0
+      ? '<div style="font-size:10px;color:var(--text-3);grid-column:1/-1;text-align:center;padding:12px">暂无保存的角色<br><span style="font-size:9px">保存角色时点「存入素材库」</span></div>'
+      : chars.map(item => renderLibCard(item)).join('');
+  }
+
+  if (sceneGrid) {
+    sceneGrid.innerHTML = scenes.length === 0
+      ? '<div style="font-size:10px;color:var(--text-3);grid-column:1/-1;text-align:center;padding:12px">暂无保存的场景</div>'
+      : scenes.map(item => renderLibCard(item)).join('');
+  }
+}
+
+function renderLibCard(item) {
+  const emoji = item.category === 'char' ? getTypeEmoji(item.type) : '🏙️';
+  return `<div class="lib-card">
+    <div class="lc-img">
+      ${item.refImg ? `<img src="${item.refImg}" alt="${item.name}">` : `<span>${emoji}</span>`}
+    </div>
+    <div class="lc-name" title="${item.name}">${item.name}</div>
+    <div class="lc-type">${item.type}</div>
+    <div class="lc-use-btn" onclick="useFromLibrary('${item.id}')">+ 加入本集</div>
+    <div class="lc-del" onclick="event.stopPropagation();removeFromLibrary('${item.id}')" title="从素材库删除">✕</div>
+  </div>`;
+}
+
+function useFromLibrary(id) {
+  const item = globalLibrary.find(x => x.id === id);
+  if (!item) return;
+
+  if (item.category === 'char') {
+    // Check if already in episode
+    if (characters.find(c => c.libId === id)) {
+      showToast(`⚠️「${item.name}」已在本集中`); return;
+    }
+    characters.push({
+      id: Date.now(), libId: id, name: item.name, type: item.type,
+      desc: item.desc, role: item.role || '', emoji: getTypeEmoji(item.type),
+      locked: true, refImg: item.refImg, chapterIds: []
+    });
+    renderAssetsLeft(); renderCenter();
+    showToast(`✅「${item.name}」已加入本集，图片直接复用 🎉`);
+  } else {
+    if (scenes.find(s => s.libId === id)) {
+      showToast(`⚠️「${item.name}」已在本集中`); return;
+    }
+    scenes.push({
+      id: Date.now(), libId: id, name: item.name, type: item.type,
+      desc: item.desc, locked: true, refImg: item.refImg, chapterIds: []
+    });
+    renderAssetsLeft(); renderCenter();
+    showToast(`✅ 场景「${item.name}」已加入本集 🎉`);
+  }
+}
+
+function removeFromLibrary(id) {
+  globalLibrary = globalLibrary.filter(x => x.id !== id);
+  saveLibraryToDisk();
+  renderLibrary();
+  showToast('已从素材库移除');
+}
+
+function addToLibrary(item) {
+  // Avoid duplicates by name+category
+  const exists = globalLibrary.find(x => x.name === item.name && x.category === item.category);
+  if (exists) {
+    // Update existing entry
+    Object.assign(exists, item);
+    showToast(`🗂️「${item.name}」已更新到素材库`);
+  } else {
+    globalLibrary.push({ ...item, id: 'lib_' + Date.now() });
+    showToast(`🗂️「${item.name}」已存入素材库，下次可直接复用！`);
+  }
+  saveLibraryToDisk();
+  renderLibrary();
+}
+
+function saveCharacterToLibrary() {
+  const name = document.getElementById('cmName').value.trim();
+  const desc = document.getElementById('cmDesc').value.trim();
+  if (!name) { showToast('⚠️ 请输入角色名称'); return; }
+  const type = document.getElementById('cmType').value;
+  const role = document.getElementById('cmRole').value.trim();
+  const refImg = document.getElementById('cmPreview').style.display !== 'none' ? document.getElementById('cmPreview').src : null;
+  addToLibrary({ category: 'char', name, type, desc, role, refImg });
+}
+
+function saveSceneToLibrary() {
+  const name = document.getElementById('smName').value.trim();
+  const desc = document.getElementById('smDesc').value.trim();
+  if (!name) { showToast('⚠️ 请输入场景名称'); return; }
+  const type = document.getElementById('smType').value;
+  const refImg = document.getElementById('smPreview').style.display !== 'none' ? document.getElementById('smPreview').src : null;
+  addToLibrary({ category: 'scene', name, type, desc, refImg });
+}
+
+// Direct upload to library
+function openLibraryUpload() {
+  document.getElementById('luName').value = '';
+  document.getElementById('luDesc').value = '';
+  document.getElementById('luPreview').style.display = 'none';
+  document.getElementById('luPlaceholder').style.display = 'block';
+  document.getElementById('libraryUploadModal').classList.add('show');
+}
+
+function saveToLibrary() {
+  const name = document.getElementById('luName').value.trim();
+  const refImg = document.getElementById('luPreview').style.display !== 'none' ? document.getElementById('luPreview').src : null;
+  if (!name) { showToast('⚠️ 请输入名称'); return; }
+  if (!refImg) { showToast('⚠️ 请上传图片'); return; }
+
+  const [category, type] = document.getElementById('luType').value.split(':');
+  const desc = document.getElementById('luDesc').value.trim();
+  addToLibrary({ category, type, name, desc, refImg });
+  closeModal('libraryUploadModal');
+}
+
+// Override switchRightTab to handle all 4 tabs
+function switchRightTab(tab) {
+  document.querySelectorAll('.right-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.right-panel-page').forEach(p => p.classList.remove('active'));
+  const tabs = ['gallery', 'video', 'library', 'knowledge'];
+  const idx = tabs.indexOf(tab);
+  document.querySelectorAll('.right-tab')[idx >= 0 ? idx : 0].classList.add('active');
+  document.getElementById(`rightTab-${tab}`).classList.add('active');
+  if (tab === 'library') renderLibrary();
+  if (tab === 'video') renderVideoPanel();
+}
+
+// ===== DRAG-AND-DROP PANEL REORDER =====
+let dragSrcIdx = null;
+
+function initDragDrop() {
+  const nav = document.getElementById('chapterNav');
+  if (!nav) return;
+  nav.querySelectorAll('.chapter-item[data-idx]').forEach(el => {
+    el.setAttribute('draggable', 'true');
+    el.addEventListener('dragstart', (e) => {
+      dragSrcIdx = parseInt(el.dataset.idx);
+      el.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('dragging');
+      nav.querySelectorAll('.chapter-item').forEach(x => x.classList.remove('drag-over'));
+    });
+    el.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      nav.querySelectorAll('.chapter-item').forEach(x => x.classList.remove('drag-over'));
+      el.classList.add('drag-over');
+    });
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const targetIdx = parseInt(el.dataset.idx);
+      if (dragSrcIdx === null || dragSrcIdx === targetIdx) return;
+      const panels = ep().panels;
+      const [moved] = panels.splice(dragSrcIdx, 1);
+      panels.splice(targetIdx, 0, moved);
+      // Reindex knowledge base
+      knowledgeBase = knowledgeBase.map(k => {
+        let pi = k.panelIdx;
+        if (pi === dragSrcIdx) return { ...k, panelIdx: targetIdx };
+        if (dragSrcIdx < targetIdx && pi > dragSrcIdx && pi <= targetIdx) return { ...k, panelIdx: pi - 1 };
+        if (dragSrcIdx > targetIdx && pi >= targetIdx && pi < dragSrcIdx) return { ...k, panelIdx: pi + 1 };
+        return k;
+      });
+      currentChapterIdx = targetIdx;
+      dragSrcIdx = null;
+      renderChapterNav(); renderCenter(); renderRightPanel();
+      showToast('✅ 分格顺序已调整');
+    });
+  });
+}
+
+// Override renderChapterNav to add data-idx and re-init drag
+const _origRenderChapterNav = renderChapterNav;
+function renderChapterNav() {
+  const panels = ep().panels;
+  const nav = document.getElementById('chapterNav');
+  if (panels.length === 0) { nav.innerHTML = ''; return; }
+  nav.innerHTML = `<div class="panel-header" style="padding:8px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+    <span style="font-size:10px;font-weight:700;color:var(--text-3)">分格列表</span>
+    <span style="background:var(--bg-3);padding:1px 7px;border-radius:10px;font-size:10px">${panels.length}</span>
+  </div>` +
+    panels.map((p, i) => {
+      const st = p.img ? 'ch-done' : p.status === 'generating' ? 'ch-wip' : 'ch-empty';
+      return `<div class="chapter-item ${i === currentChapterIdx ? 'active' : ''}" onclick="selectChapter(${i})" data-idx="${i}">
+        <div style="font-size:11px;color:var(--text-3);margin-right:2px;cursor:grab">⠿</div>
+        <div class="chapter-num">${i + 1}</div>
+        <div class="chapter-info">
+          <div class="chapter-title">${p.title || '分格 ' + (i + 1)}</div>
+          <div class="chapter-sub">${p.img ? '✅ 已生成' : p.status === 'generating' ? '⏳ 生成中' : '等待生成'}</div>
+        </div>
+        <div class="chapter-status ${st}"></div>
+      </div>`;
+    }).join('');
+  initDragDrop();
+}
+
+// ===== COMIC PREVIEW & EXPORT =====
+function openComicPreview() {
+  document.getElementById('comicPreviewModal').classList.add('show');
+  renderComicPreview();
+}
+
+function renderComicPreview() {
+  const panels = ep().panels;
+  const layout = document.getElementById('previewLayout').value;
+  const genCount = panels.filter(p => p.img).length;
+  document.getElementById('previewGenCount').textContent = `${genCount}/${panels.length}`;
+
+  const CELL_W = 280;
+  const CELL_H = layout === 'vertical' ? 380 : 240;
+  const PADDING = 16;
+  const GAP = 8;
+  const COLS = layout === 'vertical' ? 1 : layout === 'grid2' ? 2 : 3;
+  const ROWS = Math.ceil(panels.length / COLS);
+
+  const cv = document.getElementById('comicPreviewCanvas');
+  cv.width = COLS * CELL_W + (COLS - 1) * GAP + PADDING * 2;
+  cv.height = ROWS * CELL_H + (ROWS - 1) * GAP + PADDING * 2 + 60; // 60 for title
+
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+
+  // Title
+  ctx.fillStyle = '#1a1a2e';
+  ctx.font = 'bold 18px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  const epTitle = episodes[currentEpisodeIdx].title || `第${currentEpisodeIdx + 1}集`;
+  ctx.fillText(`🏥 ${epTitle}`, cv.width / 2, 36);
+
+  const drawPanel = (p, idx) => {
+    const col = idx % COLS;
+    const row = Math.floor(idx / COLS);
+    const x = PADDING + col * (CELL_W + GAP);
+    const y = 60 + PADDING + row * (CELL_H + GAP);
+
+    // Panel border
+    ctx.fillStyle = '#f0f0f0';
+    ctx.fillRect(x, y, CELL_W, CELL_H);
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, CELL_W, CELL_H);
+
+    if (p.img) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, x + 1, y + 1, CELL_W - 2, CELL_H - (p.dialogue ? 50 : 10));
+        drawPanelMeta(ctx, p, x, y, CELL_W, CELL_H);
+      };
+      img.src = p.img;
+    } else {
+      // Placeholder
+      ctx.fillStyle = '#e8e8e8';
+      ctx.fillRect(x + 1, y + 1, CELL_W - 2, CELL_H - 2);
+      ctx.fillStyle = '#999';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`第 ${idx + 1} 格`, x + CELL_W / 2, y + CELL_H / 2 - 6);
+      ctx.font = '10px sans-serif';
+      ctx.fillText('(未生成)', x + CELL_W / 2, y + CELL_H / 2 + 12);
+      drawPanelMeta(ctx, p, x, y, CELL_W, CELL_H);
+    }
+  };
+
+  const drawPanelMeta = (ctx, p, x, y, w, h) => {
+    // Panel number badge
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(x + 4, y + 4, 22, 18);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(String(panels.indexOf(p) + 1), x + 8, y + 16);
+
+    // Dialogue bubble
+    if (p.dialogue) {
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 1;
+      const bh = 40;
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y + h - bh - 4, w - 8, bh, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#222';
+      ctx.font = '10px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      const maxChars = Math.floor((w - 20) / 10);
+      const text = p.dialogue.length > maxChars ? p.dialogue.substring(0, maxChars) + '…' : p.dialogue;
+      ctx.fillText(text, x + w / 2, y + h - bh / 2 + 2);
+    }
+
+    // Knowledge dot
+    const panelKb = knowledgeBase.filter(k => k.panelIdx === panels.indexOf(p));
+    if (panelKb.length > 0) {
+      ctx.fillStyle = '#388bfd';
+      ctx.beginPath();
+      ctx.arc(x + w - 10, y + 10, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('📚', x + w - 10, y + 14);
+    }
+  };
+
+  panels.forEach((p, i) => drawPanel(p, i));
+}
+
+function exportComicStrip() {
+  renderComicPreview();
+  setTimeout(() => {
+    const cv = document.getElementById('comicPreviewCanvas');
+    const a = document.createElement('a');
+    a.href = cv.toDataURL('image/png');
+    a.download = `${episodes[currentEpisodeIdx].title || '医学科普漫画'}_完整版.png`;
+    a.click();
+    showToast('📥 漫画已导出为完整图片！');
+  }, 800);
+}
+
+// ===== BATCH GENERATION WITH PROGRESS =====
+let batchTotal = 0;
+let batchDone = 0;
+
+async function aiGenerateAllPanels() {
+  const panels = ep().panels;
+  const toGen = panels.filter(p => !p.img && p.prompt.trim());
+  if (toGen.length === 0) { showToast('⚠️ 所有分格已生成或缺少 Prompt'); return; }
+
+  batchTotal = toGen.length;
+  batchDone = 0;
+  showBatchProgress(0, batchTotal);
+  showToast(`⚡ 开始批量生成 ${batchTotal} 格...`);
+
+  panels.forEach((p, i) => {
+    if (!p.img && p.prompt.trim()) {
+      setTimeout(() => {
+        p.status = 'generating';
+        renderChapterNav(); renderRightPanel();
+        setTimeout(() => {
+          ep().panels[i].img = createMockPanel(i);
+          ep().panels[i].status = 'done';
+          batchDone++;
+          showBatchProgress(batchDone, batchTotal);
+          if (i === currentChapterIdx) renderCenter();
+          renderChapterNav(); renderRightPanel();
+          if (batchDone === batchTotal) {
+            hideBatchProgress();
+            showToast(`✅ 全部 ${batchTotal} 格生成完成！`);
+          }
+        }, 1200 + Math.random() * 600);
+      }, panels.slice(0, i).filter(pp => !pp.img && pp.prompt.trim()).length * 300);
+    }
+  });
+}
+
+function showBatchProgress(done, total) {
+  const bar = document.getElementById('submitBar');
+  if (!bar) return;
+  const pct = total > 0 ? Math.round(done / total * 100) : 0;
+  let progEl = document.getElementById('batchProgressWrap');
+  if (!progEl) {
+    progEl = document.createElement('div');
+    progEl.id = 'batchProgressWrap';
+    progEl.style.marginTop = '8px';
+    progEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-3);margin-bottom:4px">
+      <span>批量生成进度</span><span id="batchProgressLabel">${done}/${total}</span>
+    </div>
+    <div class="batch-progress-bar"><div class="batch-progress-fill" id="batchProgressFill" style="width:${pct}%"></div></div>`;
+    bar.appendChild(progEl);
+  } else {
+    document.getElementById('batchProgressLabel').textContent = `${done}/${total}`;
+    document.getElementById('batchProgressFill').style.width = `${pct}%`;
+  }
+}
+
+function hideBatchProgress() {
+  const el = document.getElementById('batchProgressWrap');
+  if (el) setTimeout(() => el.remove(), 2000);
+}
+
+// ===== SAMPLE DATA =====
+function loadSampleData() {
+  const sample = {
+    topic: '糖尿病是怎么发生的？',
+    script: '小胰岛素的一天：在胰腺工厂里，B细胞们每天辛勤工作，制造胰岛素宝宝。当我们吃下食物，血糖升高，厂长一声令下——"出发！"胰岛素们冲向血管，帮助葡萄糖进入细胞。但如果工厂产量不足，或者细胞大门锁死了（胰岛素抵抗），血糖就会居高不下，糖尿病就这样悄悄发生了。',
+    knowledgePoints: '胰岛素由胰腺β细胞分泌\n血糖超过7mmol/L空腹确诊糖尿病\n1型糖尿病是免疫系统攻击β细胞\n2型糖尿病与胰岛素抵抗有关',
+    panels: [
+      { title: '胰腺工厂开工', prompt: 'cute cartoon pancreas factory, B-cells as little workers making insulin molecules, warm pink interior, medical science illustration', dialogue: '今天产量要达标！', img: null, status: 'empty', aiGenerated: true },
+      { title: '血糖信号来了', prompt: 'cartoon blood vessel with glucose molecules flooding in, alarm bells ringing, cute character reactions, bright colors', dialogue: '血糖升高啦！快出发！', img: null, status: 'empty', aiGenerated: true },
+      { title: '胰岛素出发', prompt: 'tiny cute insulin characters running through blood vessel tunnel, teamwork, colorful medical illustration style', dialogue: '我们来啦～', img: null, status: 'empty', aiGenerated: true },
+      { title: '打开细胞大门', prompt: 'cartoon cell door being unlocked by insulin key, glucose entering happily, warm glow inside cell, kawaii style', dialogue: '有了钥匙才能进来！', img: null, status: 'empty', aiGenerated: true },
+      { title: '大门锁死了', prompt: 'cartoon cell door rusted shut, insulin characters knocking helplessly, sad expressions, grey tones, medical illustration', dialogue: '怎么打不开？这就是胰岛素抵抗！', img: null, status: 'empty', aiGenerated: true },
+      { title: '血糖堆积', prompt: 'glucose molecules piling up in blood vessel, frustrated expressions, warning signs, cartoon medical style', dialogue: '血糖下不去，危险！', img: null, status: 'empty', aiGenerated: true },
+      { title: '糖尿病的后果', prompt: 'cartoon body showing affected organs: eyes, kidneys, feet with warning indicators, educational medical illustration', dialogue: '长期高血糖会伤害这些器官…', img: null, status: 'empty', aiGenerated: true },
+      { title: '预防和治疗', prompt: 'happy cartoon character exercising, eating vegetables, taking medicine, doctor giving thumbs up, bright optimistic colors', dialogue: '管住嘴、迈开腿，定期检查！', img: null, status: 'empty', aiGenerated: true },
+    ]
+  };
+
+  episodes[currentEpisodeIdx].topic = sample.topic;
+  episodes[currentEpisodeIdx].title = sample.topic;
+  episodes[currentEpisodeIdx].script = sample.script;
+  episodes[currentEpisodeIdx].knowledgePoints = sample.knowledgePoints;
+  episodes[currentEpisodeIdx].panels = sample.panels;
+
+  document.getElementById('episodeTitle').value = sample.topic;
+  document.getElementById('scriptText').value = sample.script;
+  document.getElementById('knowledgePoints').value = sample.knowledgePoints;
+  document.getElementById('currentEpisodeLabel').textContent = `第1集 · ${sample.topic}`;
+
+  // Sample characters
+  characters = [
+    { id: 1, name: '小胰岛素', type: 'molecule', desc: 'cute blue insulin molecule character with round head and small arms, kawaii style', role: '主角，负责调节血糖', emoji: '⚗️', locked: true, refImg: null, chapterIds: [0,1,2,3,4] },
+    { id: 2, name: 'β细胞厂长', type: 'organ', desc: 'cartoon beta cell factory manager character, wearing hard hat, round pink shape', role: '负责生产胰岛素', emoji: '🫀', locked: true, refImg: null, chapterIds: [0] },
+    { id: 3, name: '小葡萄糖', type: 'molecule', desc: 'cute yellow hexagon glucose molecule character with smiley face', role: '血糖的主要来源', emoji: '⚗️', locked: false, refImg: null, chapterIds: [1,3,5] },
+  ];
+  scenes = [
+    { id: 1, name: '胰腺工厂', type: 'organ', desc: 'warm pink pancreas interior, factory setting with conveyor belts, cartoonish and friendly', locked: true, refImg: null, chapterIds: [0] },
+    { id: 2, name: '血管通道', type: 'body_inside', desc: 'tubular blood vessel interior, red and pink walls, flowing liquid, cartoon style', locked: true, refImg: null, chapterIds: [1,2,3,4,5] },
+  ];
+
+  // Sample knowledge base
+  knowledgeBase = [
+    { panelIdx: 0, title: 'β细胞的功能', content: '胰腺中的β细胞是唯一能分泌胰岛素的细胞，占胰岛细胞总数的60-80%。', category: '解剖知识' },
+    { panelIdx: 3, title: '胰岛素的作用机制', content: '胰岛素像"钥匙"，与细胞膜上的受体结合后，打开葡萄糖转运通道，让葡萄糖进入细胞供能。', category: '发病机制' },
+    { panelIdx: 4, title: '胰岛素抵抗', content: '细胞对胰岛素的响应降低，需要更多胰岛素才能维持正常血糖，是2型糖尿病的核心机制。', category: '发病机制' },
+    { panelIdx: 7, title: '预防要点', content: '健康饮食（少糖少油）、规律运动（每周150分钟中等强度）、定期检测空腹血糖是预防糖尿病的关键。', category: '预防措施' },
+  ];
+
+  currentChapterIdx = 0;
+  renderChapterNav();
+  renderRightPanel();
+  renderAssetsLeft();
+  setStep(1);
+  showToast('📖 演示内容已加载！可直接点击「批量生成」体验');
+}
+
+</script>
+</body>
+</html>
